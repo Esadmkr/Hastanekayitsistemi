@@ -1,7 +1,7 @@
-// include: shell.js
-// include: minimum_runtime_check.js
+
+
 (function() {
-  // "30.0.0" -> 300000
+
   function humanReadableVersionToPacked(str) {
     str = str.split('-')[0]; // Remove any trailing part from e.g. "12.53.3-alpha"
     let vers = str.split('.').slice(0, 3);
@@ -9,16 +9,11 @@
     vers = vers.map((n, i, arr) => n.padStart(2, '0'));
     return vers.join('');
   }
-  // 300000 -> "30.0.0"
+
   const packedVersionToHumanReadable = n => [n / 10_000 | 0, (n / 100 | 0) % 100, n % 100].join('.');
 
   const TARGET_NOT_SUPPORTED = 2147483647;
 
-  // Note: We use a typeof check here instead of optional chaining using
-  // globalThis because older browsers might not have globalThis defined.
-
-  // We skip the node version checking when running on Bun/Deno since the node
-  // version they report doesn't seem to be useful.
   if (typeof process !== 'undefined' && !process.versions?.bun && typeof Deno === "undefined") {
     const currentNodeVersion = process.versions?.node ? humanReadableVersionToPacked(process.versions.node) : TARGET_NOT_SUPPORTED;
     if (currentNodeVersion < 180300) {
@@ -47,36 +42,13 @@
   }
 })();
 
-// end include: minimum_runtime_check.js
-// The Module object: Our interface to the outside world. We import
-// and export values on it. There are various ways Module can be used:
-// 1. Not defined. We create it here
-// 2. A function parameter, function(moduleArg) => Promise<Module>
-// 3. pre-run appended it, var Module = {}; ..generated code..
-// 4. External script tag defines var Module.
-// We need to check if Module already exists (e.g. case 3 above).
-// Substitution will be replaced with actual code on later stage of the build,
-// this way Closure Compiler will not mangle it (e.g. case 4. above).
-// Note that if you want to run closure, and also to use Module
-// after the generated code, you will need to define   var Module = {};
-// before the code. Then that object will be used in the code, and you
-// can continue to use Module afterwards as well.
 var Module = typeof Module !== 'undefined' ? Module : {};
 
-// Determine the runtime environment we are in. You can customize this by
-// setting the ENVIRONMENT setting at compile time.
-
-// Attempt to auto-detect the environment
 var ENVIRONMENT_IS_WEB = !!globalThis.window;
 var ENVIRONMENT_IS_WORKER = !!globalThis.WorkerGlobalScope;
-// N.b. Electron.js environment is simultaneously a NODE-environment, but
-// also a web environment.
+
 var ENVIRONMENT_IS_NODE = globalThis.process?.versions?.node && globalThis.process?.type != 'renderer';
 var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIRONMENT_IS_WORKER;
-
-// --pre-jses are emitted after the Module integration code, so that they can
-// refer to Module (if they choose; they can also define Module)
-
 
 var programArgs = [];
 var thisProgram = './this.program';
@@ -84,8 +56,6 @@ var quit_ = (status, toThrow) => {
   throw toThrow;
 };
 
-// In MODULARIZE mode _scriptName needs to be captured already at the very top of the page immediately when the page is parsed, so it is generated there
-// before the page load. In non-MODULARIZE modes generate it here.
 var _scriptName = globalThis.document?.currentScript?.src;
 
 if (typeof __filename !== 'undefined') { // Node
@@ -95,7 +65,6 @@ if (ENVIRONMENT_IS_WORKER) {
   _scriptName = self.location.href;
 }
 
-// `/` should be present at the end if `scriptDirectory` is not empty
 var scriptDirectory = '';
 function locateFile(path) {
   if (Module['locateFile']) {
@@ -104,22 +73,18 @@ function locateFile(path) {
   return scriptDirectory + path;
 }
 
-// Hooks that are implemented differently in different runtime environments.
 var readAsync, readBinary;
 
 if (ENVIRONMENT_IS_NODE) {
   const isNode = globalThis.process?.versions?.node && globalThis.process?.type != 'renderer';
   if (!isNode) throw new Error('not compiled for this environment (did you build to HTML and try to run it not on the web, or set ENVIRONMENT to something - like node - and run it someplace else - like on the web?)');
 
-  // These modules will usually be used on Node.js. Load them eagerly to avoid
-  // the complexity of lazy-loading.
   var fs = require('node:fs');
 
   scriptDirectory = __dirname + '/';
 
-// include: node_shell_read.js
 readBinary = (filename) => {
-  // We need to re-wrap `file://` strings to URLs.
+
   filename = isFileURI(filename) ? new URL(filename) : filename;
   var ret = fs.readFileSync(filename);
   assert(Buffer.isBuffer(ret));
@@ -127,20 +92,19 @@ readBinary = (filename) => {
 };
 
 readAsync = async (filename, binary = true) => {
-  // See the comment in the `readBinary` function.
+
   filename = isFileURI(filename) ? new URL(filename) : filename;
   var ret = fs.readFileSync(filename, binary ? undefined : 'utf8');
   assert(binary ? Buffer.isBuffer(ret) : typeof ret === 'string');
   return ret;
 };
-// end include: node_shell_read.js
+
   if (process.argv.length > 1) {
     thisProgram = process.argv[1].replace(/\\/g, '/');
   }
 
   programArgs = process.argv.slice(2);
 
-  // MODULARIZE will export the module in the proper place outside, we don't need to export here
   if (typeof module !== 'undefined') {
     module['exports'] = Module;
   }
@@ -155,21 +119,17 @@ if (ENVIRONMENT_IS_SHELL) {
 
 } else
 
-// Note that this includes Node.js workers when relevant (pthreads is enabled).
-// Node.js workers are detected as a combination of ENVIRONMENT_IS_WORKER and
-// ENVIRONMENT_IS_NODE.
 if (ENVIRONMENT_IS_WEB || ENVIRONMENT_IS_WORKER) {
   try {
     scriptDirectory = new URL('.', _scriptName).href; // includes trailing slash
   } catch {
-    // Must be a `blob:` or `data:` URL (e.g. `blob:http://site.com/etc/etc`), we cannot
-    // infer anything from them.
+
   }
 
   if (!(globalThis.window || globalThis.WorkerGlobalScope)) throw new Error('not compiled for this environment (did you build to HTML and try to run it not on the web, or set ENVIRONMENT to something - like node - and run it someplace else - like on the web?)');
 
   {
-// include: web_or_worker_shell_read.js
+
 if (ENVIRONMENT_IS_WORKER) {
     readBinary = (url) => {
       var xhr = new XMLHttpRequest();
@@ -181,10 +141,7 @@ if (ENVIRONMENT_IS_WORKER) {
   }
 
   readAsync = async (url) => {
-    // Fetch has some additional restrictions over XHR, like it can't be used on a file:// url.
-    // See https://github.com/github/fetch/pull/92#issuecomment-140665932
-    // Cordova or Electron apps are typically loaded from a file:// url.
-    // So use XHR on webview if URL is a file URL.
+
     if (isFileURI(url)) {
       return new Promise((resolve, reject) => {
         var xhr = new XMLHttpRequest();
@@ -207,7 +164,7 @@ if (ENVIRONMENT_IS_WORKER) {
     }
     throw new Error(response.status + ' : ' + response.url);
   };
-// end include: web_or_worker_shell_read.js
+
   }
 } else
 {
@@ -227,23 +184,7 @@ var OPFS = 'OPFS is no longer included by default; build with -lopfs.js';
 
 var NODEFS = 'NODEFS is no longer included by default; build with -lnodefs.js';
 
-// perform assertions in shell.js after we set up out() and err(), as otherwise
-// if an assertion fails it cannot print the message
-
 assert(!ENVIRONMENT_IS_SHELL, 'shell environment detected but not enabled at build time (add `shell` to `-sENVIRONMENT` to enable)');
-
-// end include: shell.js
-
-// include: preamble.js
-// === Preamble library stuff ===
-
-// Documentation for the public APIs defined in this file must be updated in:
-//    site/source/docs/api_reference/preamble.js.rst
-// A prebuilt local version of the documentation is available at:
-//    site/build/text/docs/api_reference/preamble.js.txt
-// You can also build docs locally as HTML or other formats in site/
-// An online HTML version (which may be of a different version of Emscripten)
-//    is up at https://emscripten.org/docs/api_reference/preamble.js.html
 
 var wasmBinary;
 
@@ -251,27 +192,12 @@ if (!globalThis.WebAssembly) {
   err('no native wasm support detected');
 }
 
-// Wasm globals
-
 var wasmModule;
 
-//========================================
-// Runtime essentials
-//========================================
-
-// whether we are quitting the application. no code should run after this.
-// set in exit() and abort()
 var ABORT = false;
 
-// set by exit() and abort().  Passed to 'onExit' handler.
-// NOTE: This is also used as the process return code in shell environments
-// but only when noExitRuntime is false.
 var EXITSTATUS;
 
-// In STRICT mode, we only define assert() when ASSERTIONS is set.  i.e. we
-// don't define it at all in release modes.  This matches the behaviour of
-// MINIMAL_RUNTIME.
-// TODO(sbc): Make this the default even without STRICT enabled.
 /** @type {function(*, string=)} */
 function assert(condition, text) {
   if (!condition) {
@@ -279,13 +205,11 @@ function assert(condition, text) {
   }
 }
 
-// We used to include malloc/free by default in the past. Show a helpful error in
-// builds with assertions.
 function _malloc() {
   abort('malloc() called but not included in the build - add `_malloc` to EXPORTED_FUNCTIONS');
 }
 function _free() {
-  // Show a helpful error since we used to include free by default in the past.
+
   abort('free() called but not included in the build - add `_free` to EXPORTED_FUNCTIONS');
 }
 
@@ -295,26 +219,18 @@ function _free() {
  */
 var isFileURI = (filename) => filename.startsWith('file://');
 
-// include: runtime_common.js
-// include: runtime_exceptions.js
-// Base Emscripten EH error class
 class EmscriptenEH {}
 
 class EmscriptenSjLj extends EmscriptenEH {}
 
-// end include: runtime_exceptions.js
-// include: runtime_debug.js
 var runtimeDebug = true; // Switch to false at runtime to disable logging at the right times
 
-// Used by XXXXX_DEBUG settings to output debug messages.
 function dbg(...args) {
   if (!runtimeDebug && typeof runtimeDebug !== 'undefined') return;
-  // TODO(sbc): Make this configurable somehow.  Its not always convenient for
-  // logging to show up as warnings.
+
   console.warn(...args);
 }
 
-// Endianness check
 (() => {
   const h16 = new Int16Array(1);
   const h8 = new Int8Array(h16.buffer);
@@ -361,7 +277,6 @@ function ignoredModuleProp(prop) {
   }
 }
 
-// forcing the filesystem exports a few things by default
 function isExportedByForceFilesystem(name) {
   return name === 'FS_createPath' ||
          name === 'FS_createDataFile' ||
@@ -369,7 +284,7 @@ function isExportedByForceFilesystem(name) {
          name === 'FS_preloadFile' ||
          name === 'FS_unlink' ||
          name === 'addRunDependency' ||
-         // The old FS has some functionality that WasmFS lacks.
+
          name === 'FS_createLazyFile' ||
          name === 'FS_createDevice' ||
          name === 'removeRunDependency';
@@ -406,12 +321,9 @@ missingGlobal('asm', 'Please use wasmExports instead');
 
 function missingLibrarySymbol(sym) {
   hookGlobalSymbolAccess(sym, () => {
-    // Can't `abort()` here because it would break code that does runtime
-    // checks.  e.g. `if (typeof SDL === 'undefined')`.
+
     let msg = `\`${sym}\` is a library symbol and not included by default; add it to your library.js __deps or to DEFAULT_LIBRARY_FUNCS_TO_INCLUDE on the command line`;
-    // DEFAULT_LIBRARY_FUNCS_TO_INCLUDE requires the name as it appears in
-    // library.js, which means $name for a JS name with no prefix, or name
-    // for a JS name like _name.
+
     let librarySymbol = sym;
     if (!librarySymbol.startsWith('_')) {
       librarySymbol = '$' + sym;
@@ -423,8 +335,6 @@ function missingLibrarySymbol(sym) {
     warnOnce(msg);
   });
 
-  // Any symbol that is not included from the JS library is also (by definition)
-  // not exported on the Module object.
   unexportedRuntimeSymbol(sym);
 }
 
@@ -443,27 +353,20 @@ function unexportedRuntimeSymbol(sym) {
   }
 }
 
-// end include: runtime_debug.js
-// include: runtime_stack_check.js
 const stackCookie1 = 0x02135467;
 const stackCookie2 = 0x89BACDFE;
 
-// Initializes the stack cookie. Called at the startup of main and at the startup of each thread in pthreads mode.
 function writeStackCookie() {
   let max = _emscripten_stack_get_end();
   assert((max & 3) == 0);
-  // If the stack ends at address zero we write our cookies 4 bytes into the
-  // stack.  This prevents interference with SAFE_HEAP and ASAN which also
-  // monitor writes to address zero.
+
   if (max == 0) {
     max += 4;
   }
-  // The stack grow downwards towards _emscripten_stack_get_end.
-  // We write cookies to the final two words in the stack and detect if they are
-  // ever overwritten.
+
   HEAPU32[((max)>>2)] = stackCookie1;
   HEAPU32[(((max)+(4))>>2)] = stackCookie2;
-  // Also test the global address 0 for integrity.
+
   HEAPU32[((0)>>2)] = 1668509029;
 }
 
@@ -474,7 +377,7 @@ function u32ToHexString(num) {
 function checkStackCookie() {
   if (ABORT) return;
   let max = _emscripten_stack_get_end();
-  // See writeStackCookie().
+
   if (max == 0) {
     max += 4;
   }
@@ -483,27 +386,20 @@ function checkStackCookie() {
   if (val1 != stackCookie1 || val2 != stackCookie2) {
     abort(`Stack overflow! Stack cookie has been overwritten at ${ptrToString(max)}, expected hex dwords ${u32ToHexString(stackCookie2)} and ${u32ToHexString(stackCookie1)}, but received ${u32ToHexString(val2)} ${u32ToHexString(val1)}`);
   }
-  // Also test the global address 0 for integrity.
+
   if (HEAPU32[((0)>>2)] != 0x63736d65 /* 'emsc' */) {
     abort('Runtime error: The application has corrupted its heap memory area (address zero)!');
   }
 }
-// end include: runtime_stack_check.js
-// Memory management
 
 var runtimeInitialized = false;
 
-
-
-// When ALLOW_MEMORY_GROWTH is enabled, the conversion from Wasm
-// memory to ArrayBuffer requires some additional logic.
 function getMemoryBuffer() {
   return wasmMemory.buffer;
 }
 
 function updateMemoryViews() {
-  // If we already have a heap that is resizeable/growable buffer we don't
-  // need to do anything in updateMemoryViews.
+
   if (HEAP8?.buffer?.resizable) return;
   var b = getMemoryBuffer();
   HEAP8 = new Int8Array(b);
@@ -518,9 +414,6 @@ function updateMemoryViews() {
   
 }
 
-// include: memoryprofiler.js
-// end include: memoryprofiler.js
-// end include: runtime_common.js
 assert(globalThis.Int32Array && globalThis.Float64Array && Int32Array.prototype.subarray && Int32Array.prototype.set,
        'JS engine does not provide full typed array support');
 
@@ -531,9 +424,9 @@ function preRun() {
     onPreRuns.push(...preRun);
   }
   consumedModuleProp('preRun');
-  // Begin ATPRERUNS hooks
+
   callRuntimeCallbacks(onPreRuns);
-  // End ATPRERUNS hooks
+
 }
 
 function initRuntime() {
@@ -542,11 +435,7 @@ function initRuntime() {
 
   checkStackCookie();
 
-  // No ATINITS hooks
-
   wasmExports['__wasm_call_ctors']();
-
-  // No ATPOSTCTORS hooks
 
   checkStackCookie();
 }
@@ -561,9 +450,8 @@ function postRun() {
   }
   consumedModuleProp('postRun');
 
-  // Begin ATPOSTRUNS hooks
   callRuntimeCallbacks(onPostRuns);
-  // End ATPOSTRUNS hooks
+
 }
 
 /**
@@ -573,24 +461,14 @@ function abort(what) {
   Module['onAbort']?.(what);
 
   what = `Aborted(${what})`;
-  // TODO(sbc): Should we remove printing and leave it up to whoever
-  // catches the exception?
+
   err(what);
 
   ABORT = true;
 
-  // Use a wasm runtime error, because a JS error might be seen as a foreign
-  // exception, which means we'd run destructors on it. We need the error to
-  // simply make the program stop.
-  // FIXME This approach does not work in Wasm EH because it currently does not assume
-  // all RuntimeErrors are from traps; it decides whether a RuntimeError is from
-  // a trap or not based on a hidden field within the object. So at the moment
-  // we don't have a way of throwing a wasm trap from JS. TODO Make a JS API that
-  // allows this in the wasm spec.
   throw new WebAssembly.RuntimeError(what);
 }
 
-// show errors on likely calls to FS when it was not included
 function fsMissing() {
   abort('Filesystem support (FS) was not included. The problem is that you are using files from JS, but files were not used from C/C++, so filesystem support was not auto-included. You can force-include filesystem support with -sFORCE_FILESYSTEM');
 }
@@ -606,12 +484,11 @@ var FS = {
   ErrnoError: fsMissing,
 };
 
-
 function createExportWrapper(name, func, nargs) {
   assert(func);
   return (...args) => {
     assert(runtimeInitialized, `native function \`${name}\` called before runtime initialization`);
-    // Only assert for too many arguments. Too few can be valid since the missing arguments will be zero filled.
+
     assert(args.length <= nargs, `native function \`${name}\` called with ${args.length} args but expects ${nargs}`);
     return func(...args);
   };
@@ -627,24 +504,22 @@ function getBinarySync(file) {
   if (readBinary) {
     return readBinary(file);
   }
-  // Throwing a plain string here, even though it not normally advisable since
-  // this gets turning into an `abort` in instantiateArrayBuffer.
+
   throw 'both async and sync fetching of the wasm failed';
 }
 
 async function getWasmBinary(binaryFile) {
-  // If we don't have the binary yet, load it asynchronously using readAsync.
+
   if (!wasmBinary) {
-    // Fetch the binary using readAsync
+
     try {
-      // Await so a rejection is caught and falls back to getBinarySync.
+
       return await readAsync(binaryFile);
     } catch {
-      // Fall back to getBinarySync below;
+
     }
   }
 
-  // Otherwise, getBinarySync should be able to get it synchronously
   return getBinarySync(binaryFile);
 }
 
@@ -656,7 +531,6 @@ async function instantiateArrayBuffer(binaryFile, imports) {
   } catch (reason) {
     err(`failed to asynchronously prepare wasm: ${reason}`);
 
-    // Warn on some common problems.
     if (isFileURI(binaryFile)) {
       err(`warning: Loading from a file URI (${binaryFile}) is not supported in most browsers. See https://emscripten.org/docs/getting_started/FAQ.html#how-do-i-run-a-local-webserver-for-testing-why-does-my-program-stall-in-downloading-or-preparing`);
     }
@@ -666,11 +540,9 @@ async function instantiateArrayBuffer(binaryFile, imports) {
 
 async function instantiateAsync(binary, binaryFile, imports) {
   if (!binary
-      // Don't use streaming for file:// delivered objects in a webview, fetch them synchronously.
+
       && !isFileURI(binaryFile)
-      // Avoid using instantiateStreaming() on Node.js since the `fetch()` API
-      // does not support `file://` URLs.
-      // See: https://github.com/emscripten-core/emscripten/pull/16917
+
       && !ENVIRONMENT_IS_NODE
      ) {
     try {
@@ -678,18 +550,17 @@ async function instantiateAsync(binary, binaryFile, imports) {
       var instantiationResult = await WebAssembly.instantiateStreaming(response, imports);
       return instantiationResult;
     } catch (reason) {
-      // We expect the most common failure cause to be a bad MIME type for the binary,
-      // in which case falling back to ArrayBuffer instantiation should work.
+
       err(`wasm streaming compile failed: ${reason}`);
       err('falling back to ArrayBuffer instantiation');
-      // fall back of instantiateArrayBuffer below
+
     };
   }
   return instantiateArrayBuffer(binaryFile, imports);
 }
 
 function getWasmImports() {
-  // prepare imports
+
   var imports = {
     'env': wasmImports,
     'wasi_snapshot_preview1': wasmImports,
@@ -697,12 +568,8 @@ function getWasmImports() {
   return imports;
 }
 
-// Create the wasm instance.
-// Receives the wasm imports, returns the exports.
 async function createWasm() {
-  // Load the wasm module and create an instance of using native support in the JS engine.
-  // handle a generated wasm instance, receiving its exports and
-  // performing other necessary setup
+
   function receiveInstance(instance) {
     wasmExports = instance.exports;
 
@@ -713,19 +580,10 @@ async function createWasm() {
     return wasmExports;
   }
 
-  // Async compilation can be confusing when an error on the page overwrites Module
-  // (for example, if the order of elements is wrong, and the one defining Module is
-  // later), so we save Module and check it later.
   var trueModule = Module;
 
   var info = getWasmImports();
 
-  // User shell pages can write their own Module.instantiateWasm = function(imports, successCallback) callback
-  // to manually instantiate the Wasm module themselves. This allows pages to
-  // run the instantiation parallel to any other async startup actions they are
-  // performing.
-  // Also pthreads and wasm workers initialize the wasm instance through this
-  // path.
   var instantiateWasm = Module['instantiateWasm'];
   if (instantiateWasm) {
     return new Promise((resolve) => {
@@ -749,10 +607,6 @@ async function createWasm() {
   return receiveInstance(result.instance);
 }
 
-// end include: preamble.js
-
-// Begin JS library code
-
   class ExitStatus {
       name = 'ExitStatus';
       constructor(status) {
@@ -768,7 +622,7 @@ async function createWasm() {
   var HEAPU32;
   var callRuntimeCallbacks = (callbacks) => {
       while (callbacks.length > 0) {
-        // Pass the module as the first argument.
+
         callbacks.shift()(Module);
       }
     };
@@ -780,7 +634,7 @@ async function createWasm() {
   var noExitRuntime = true;
   function ptrToString(ptr) {
       assert(typeof ptr === 'number', `ptrToString expects a number, got ${typeof ptr}`);
-      // Convert to 32-bit unsigned value
+
       ptr >>>= 0;
       return '0x' + ptr.toString(16).padStart(8, '0');
     }
@@ -804,64 +658,37 @@ async function createWasm() {
       return Math.ceil(size / alignment) * alignment;
     };
   var getHeapMax = () =>
-      // Stay one Wasm page short of 4GB: while e.g. Chrome is able to allocate
-      // full 4GB Wasm memories, the size will wrap back to 0 bytes in Wasm side
-      // for any code that deals with heap sizes, which would require special
-      // casing all heap size related code to treat 0 specially.
+
       2147483648;
   var growMemory = (size) => {
       var oldHeapSize = wasmMemory.buffer.byteLength;
       var pages = ((size - oldHeapSize + 65535) / 65536) | 0;
       try {
-        // round size grow request up to wasm page size (fixed 64KB per spec)
+
         wasmMemory.grow(pages); // .grow() takes a delta compared to the previous size
         updateMemoryViews();
         return 1 /*success*/;
       } catch(e) {
         err(`growMemory: Attempted to grow heap from ${oldHeapSize} bytes to ${size} bytes, but got error: ${e}`);
       }
-      // implicit 0 return to save code size (caller will cast 'undefined' into 0
-      // anyhow)
+
     };
   var _emscripten_resize_heap = (requestedSize) => {
       var oldSize = HEAPU8.length;
-      // With CAN_ADDRESS_2GB or MEMORY64, pointers are already unsigned.
+
       requestedSize >>>= 0;
-      // With multithreaded builds, races can happen (another thread might increase the size
-      // in between), so return a failure, and let the caller retry.
+
       assert(requestedSize > oldSize);
-  
-      // Memory resize rules:
-      // 1.  Always increase heap size to at least the requested size, rounded up
-      //     to next page multiple.
-      // 2a. If MEMORY_GROWTH_LINEAR_STEP == -1, excessively resize the heap
-      //     geometrically: increase the heap size according to
-      //     MEMORY_GROWTH_GEOMETRIC_STEP factor (default +20%), At most
-      //     overreserve by MEMORY_GROWTH_GEOMETRIC_CAP bytes (default 96MB).
-      // 2b. If MEMORY_GROWTH_LINEAR_STEP != -1, excessively resize the heap
-      //     linearly: increase the heap size by at least
-      //     MEMORY_GROWTH_LINEAR_STEP bytes.
-      // 3.  Max size for the heap is capped at 2048MB-WASM_PAGE_SIZE, or by
-      //     MAXIMUM_MEMORY, or by ASAN limit, depending on which is smallest
-      // 4.  If we were unable to allocate as much memory, it may be due to
-      //     over-eager decision to excessively reserve due to (3) above.
-      //     Hence if an allocation fails, cut down on the amount of excess
-      //     growth, in an attempt to succeed to perform a smaller allocation.
-  
-      // A limit is set for how much we can grow. We should not exceed that
-      // (the wasm binary specifies it, so if we tried, we'd fail anyhow).
+
       var maxHeapSize = getHeapMax();
       if (requestedSize > maxHeapSize) {
         err(`Cannot enlarge memory, requested ${requestedSize} bytes, but the limit is ${maxHeapSize} bytes!`);
         return false;
       }
-  
-      // Loop through potential heap size increases. If we attempt a too eager
-      // reservation that fails, cut down on the attempted size and reserve a
-      // smaller bump instead. (max 3 times, chosen somewhat arbitrarily)
+
       for (var cutDown = 1; cutDown <= 4; cutDown *= 2) {
         var overGrownHeapSize = oldSize * (1 + 0.2 / cutDown); // ensure geometric growth
-        // but limit overreserving (default to capping at +96MB overgrowth at most)
+
         overGrownHeapSize = Math.min(overGrownHeapSize, requestedSize + 100663296 );
   
         var newSize = Math.min(maxHeapSize, alignMemory(Math.max(requestedSize, overGrownHeapSize), 65536));
@@ -901,10 +728,7 @@ async function createWasm() {
   var findStringEnd = (heapOrArray, idx, maxBytesToRead, ignoreNul) => {
       var maxIdx = idx + maxBytesToRead;
       if (ignoreNul) return maxIdx;
-      // TextDecoder needs to know the byte length in advance, it doesn't stop on
-      // null terminator by itself.
-      // As a tiny code save trick, compare idx against maxIdx using a negation,
-      // so that maxBytesToRead=undefined/NaN means Infinity.
+
       while (heapOrArray[idx] && !(idx >= maxIdx)) ++idx;
       return idx;
     };
@@ -922,17 +746,13 @@ async function createWasm() {
   var UTF8ArrayToString = (heapOrArray, idx = 0, maxBytesToRead, ignoreNul) => {
   
       var endPtr = findStringEnd(heapOrArray, idx, maxBytesToRead, ignoreNul);
-  
-      // When using conditional TextDecoder, skip it for short strings as the overhead of the native call is not worth it.
+
       if (endPtr - idx > 16 && heapOrArray.buffer && UTF8Decoder) {
         return UTF8Decoder.decode(heapOrArray.subarray(idx, endPtr));
       }
       var str = '';
       while (idx < endPtr) {
-        // For UTF8 byte structure, see:
-        // http://en.wikipedia.org/wiki/UTF-8#Description
-        // https://www.ietf.org/rfc/rfc2279.txt
-        // https://tools.ietf.org/html/rfc3629
+
         var u0 = heapOrArray[idx++];
         if (!(u0 & 0x80)) { str += String.fromCharCode(u0); continue; }
         var u1 = heapOrArray[idx++] & 63;
@@ -966,13 +786,13 @@ async function createWasm() {
       }
     };
   var flush_NO_FILESYSTEM = () => {
-      // flush anything remaining in the buffers during shutdown
+
       _fflush(0);
       if (printCharBuffers[1].length) printChar(1, 10);
       if (printCharBuffers[2].length) printChar(2, 10);
     };
   var _fd_write = (fd, iov, iovcnt, pnum) => {
-      // hack to support printf in SYSCALLS_REQUIRE_FILESYSTEM=0
+
       var num = 0;
       for (var i = 0; i < iovcnt; i++) {
         var ptr = HEAPU32[((iov)>>2)];
@@ -1004,9 +824,7 @@ async function createWasm() {
    */
   var UTF8ToString = (ptr, maxBytesToRead, ignoreNul) => {
       assert(typeof ptr === 'number', `UTF8ToString expects a number (got ${typeof ptr})`);
-  
-      // Only cache full string reads (when maxBytesToRead is omitted).
-      // We use `== null` here since its shorter than `=== undefined`
+
       var useCache = maxBytesToRead == null && ptr >= 65536 && ptr < 69086;
       if (useCache) {
         var rtn = UTF8ToString_cache[ptr];
@@ -1041,8 +859,7 @@ async function createWasm() {
           len += 3;
         } else {
           len += 4;
-          // Gotcha: if codePoint is over 0xFFFF, it is represented as a surrogate pair in UTF-16.
-          // We need to manually skip over the second code unit for correct iteration.
+
           i++;
         }
       }
@@ -1050,17 +867,14 @@ async function createWasm() {
     };
   var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
       assert(typeof str === 'string', `stringToUTF8Array expects a string (got ${typeof str})`);
-      // Parameter maxBytesToWrite is not optional. Negative values, 0, null,
-      // undefined and false each don't write out any bytes.
+
       if (!(maxBytesToWrite > 0))
         return 0;
   
       var startIdx = outIdx;
       var endIdx = outIdx + maxBytesToWrite - 1; // -1 for string null terminator.
       for (var i = 0; i < str.length; ++i) {
-        // For UTF8 byte structure, see http://en.wikipedia.org/wiki/UTF-8#Description
-        // and https://www.ietf.org/rfc/rfc2279.txt
-        // and https://tools.ietf.org/html/rfc3629
+
         var u = str.codePointAt(i);
         if (u <= 0x7F) {
           if (outIdx >= endIdx) break;
@@ -1081,12 +895,11 @@ async function createWasm() {
           heap[outIdx++] = 0x80 | ((u >> 12) & 63);
           heap[outIdx++] = 0x80 | ((u >> 6) & 63);
           heap[outIdx++] = 0x80 | (u & 63);
-          // Gotcha: if codePoint is over 0xFFFF, it is represented as a surrogate pair in UTF-16.
-          // We need to manually skip over the second code unit for correct iteration.
+
           i++;
         }
       }
-      // Null-terminate the pointer to the buffer.
+
       heap[outIdx] = 0;
       return outIdx - startIdx;
     };
@@ -1112,7 +925,7 @@ async function createWasm() {
    * @param {Object=} opts
    */
   var ccall = (ident, returnType, argTypes, args, opts) => {
-      // For fast lookup of conversion functions
+
       var toC = {
         'string': (str) => {
           var ret = 0;
@@ -1170,15 +983,8 @@ async function createWasm() {
       return (...args) => ccall(ident, returnType, argTypes, args, opts);
     };
 
-// End JS library code
-
-// include: postlibrary.js
-// This file is included after the automatically-generated JS library code
-// but before the wasm module is created.
-
 {
 
-  // Begin ATMODULES hooks
   if (Module['noExitRuntime']) noExitRuntime = Module['noExitRuntime'];
 if (Module['print']) out = Module['print'];
 if (Module['printErr']) err = Module['printErr'];
@@ -1186,14 +992,11 @@ if (Module['printErr']) err = Module['printErr'];
 Module['FS_createDataFile'] = FS.createDataFile;
 Module['FS_createPreloadedFile'] = FS.createPreloadedFile;
 
-  // End ATMODULES hooks
-
   checkIncomingModuleAPI();
 
   if (Module['arguments']) programArgs = Module['arguments'];
   if (Module['thisProgram']) thisProgram = Module['thisProgram'];
 
-  // Assertions on removed incoming Module JS APIs.
   assert(typeof Module['memoryInitializerPrefixURL'] === 'undefined', 'Module.memoryInitializerPrefixURL option was removed, use Module.locateFile instead');
   assert(typeof Module['pthreadMainPrefixURL'] === 'undefined', 'Module.pthreadMainPrefixURL option was removed, use Module.locateFile instead');
   assert(typeof Module['cdInitializerPrefixURL'] === 'undefined', 'Module.cdInitializerPrefixURL option was removed, use Module.locateFile instead');
@@ -1205,15 +1008,14 @@ Module['FS_createPreloadedFile'] = FS.createPreloadedFile;
   assert(typeof Module['TOTAL_MEMORY'] === 'undefined', 'Module.TOTAL_MEMORY has been renamed Module.INITIAL_MEMORY');
   assert(typeof Module['ENVIRONMENT'] === 'undefined', 'Module.ENVIRONMENT has been deprecated. To force the environment, use the ENVIRONMENT compile-time option (for example, -sENVIRONMENT=web or -sENVIRONMENT=node)');
   assert(typeof Module['STACK_SIZE'] === 'undefined', 'STACK_SIZE can no longer be set at runtime.  Use -sSTACK_SIZE at link time')
-  // If memory is defined in wasm, the user can't provide it, or set INITIAL_MEMORY
+
   assert(typeof Module['wasmMemory'] === 'undefined', 'Use of `wasmMemory` detected.  Use -sIMPORTED_MEMORY to define wasmMemory externally');
   assert(typeof Module['INITIAL_MEMORY'] === 'undefined', 'Detected runtime INITIAL_MEMORY setting.  Use -sIMPORTED_MEMORY to define wasmMemory dynamically');
 
   var preInit = Module['preInit'];
   if (preInit) {
     if (typeof preInit === 'function') Module['preInit'] = preInit = [preInit];
-    // Written as a loop so that preInit functions that themselves add more
-    // preInit functions.  Is this actually needed?
+
     while (preInit.length > 0) {
       preInit.shift()();
     }
@@ -1221,7 +1023,6 @@ Module['FS_createPreloadedFile'] = FS.createPreloadedFile;
   consumedModuleProp('preInit');
 }
 
-// Begin runtime exports
   Module['ccall'] = ccall;
   Module['cwrap'] = cwrap;
   Module['UTF8ToString'] = UTF8ToString;
@@ -1595,12 +1396,6 @@ missingLibrarySymbols.forEach(missingLibrarySymbol)
 ];
 unexportedSymbols.forEach(unexportedRuntimeSymbol);
 
-  // End runtime exports
-  // Begin JS library exports
-  // End JS library exports
-
-// end include: postlibrary.js
-
 function checkIncomingModuleAPI() {
   ignoredModuleProp('fetchSettings');
   ignoredModuleProp('logReadFiles');
@@ -1631,7 +1426,6 @@ function checkIncomingModuleAPI() {
   ignoredModuleProp('wasmBinary');
 }
 
-// Imports from the Wasm binary.
 var _wasm_init = Module['_wasm_init'] = makeInvalidEarlyAccess('_wasm_init');
 var _wasm_get_clinics = Module['_wasm_get_clinics'] = makeInvalidEarlyAccess('_wasm_get_clinics');
 var _wasm_get_doctors_by_clinic = Module['_wasm_get_doctors_by_clinic'] = makeInvalidEarlyAccess('_wasm_get_doctors_by_clinic');
@@ -1719,18 +1513,12 @@ var wasmImports = {
   fd_write: _fd_write
 };
 
-
-// include: postamble.js
-// === Auto-generated postamble setup entry stuff ===
-
 var calledRun;
 
 function stackCheckInit() {
-  // This is normally called automatically during __wasm_call_ctors but need to
-  // get these values before even running any of the ctors so we call it redundantly
-  // here.
+
   _emscripten_stack_init();
-  // TODO(sbc): Move writeStackCookie to native to to avoid this.
+
   writeStackCookie();
 }
 
@@ -1745,9 +1533,9 @@ async function run() {
   var setStatus = Module['setStatus'];
   if (setStatus) {
     setStatus('Running...');
-    // Yield to the event loop to allow the browser to paint "Running..."
+
     await new Promise((resolve) => setTimeout(resolve, 1));
-    // Then we want to clear the status text, but only after the rest of this function runs.
+
     setTimeout(setStatus, 1, '');
   }
 
@@ -1764,17 +1552,7 @@ async function run() {
 }
 
 function checkUnflushedContent() {
-  // Compiler settings do not allow exiting the runtime, so flushing
-  // the streams is not possible. but in ASSERTIONS mode we check
-  // if there was something to flush, and if so tell the user they
-  // should request that the runtime be exitable.
-  // Normally we would not even include flush() at all, but in ASSERTIONS
-  // builds we do so just for this check, and here we see if there is any
-  // content to flush, that is, we check if there would have been
-  // something a non-ASSERTIONS build would have not seen.
-  // How we flush the streams depends on whether we are in SYSCALLS_REQUIRE_FILESYSTEM=0
-  // mode (which has its own special function for this; otherwise, all
-  // the code is inside libc)
+
   var oldOut = out;
   var oldErr = err;
   var has = false;
@@ -1794,9 +1572,5 @@ function checkUnflushedContent() {
 
 var wasmExports;
 
-// With async instantation wasmExports is assigned asynchronously when the
-// instance is received.
 createWasm().then(() => run());
-
-// end include: postamble.js
 
