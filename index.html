@@ -145,10 +145,11 @@
     .tag-wait { color: #b45309; font-weight: 700; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 41, 51, 0.55); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
-    .modal-card { width: 100%; max-width: 560px; background: #fff; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(14, 116, 144, 0.25); padding: 28px; max-height: 92vh; overflow-y: auto; }
+    .modal-card { width: 100%; max-width: 580px; background: #fff; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(14, 116, 144, 0.25); padding: 28px; max-height: 92vh; overflow-y: auto; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .detect-pill { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; background: var(--cyan-soft); color: var(--cyan-deep); border: 1px solid var(--cyan-tint); margin-bottom: 14px; }
     .auto-setup-box { background: #f0fdfa; border: 1.5px solid #5eead4; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .policy-note { font-size: 0.78rem; color: var(--muted); line-height: 1.45; margin-bottom: 12px; }
 
     .stepper-footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--white); border-top: 1px solid var(--border); z-index: 50; padding: 12px 0; }
     .stepper-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -295,8 +296,8 @@
 
             <div class="step-pane" id="pane-4">
               <div class="row-2">
-                <div class="cyan-field"><label>Ad *</label><input type="text" id="patientFirstName" placeholder="Ad" oninput="updateSideSummary()" /></div>
-                <div class="cyan-field"><label>Soyad *</label><input type="text" id="patientLastName" placeholder="Soyad" oninput="updateSideSummary()" /></div>
+                <div class="cyan-field"><label>Ad *</label><input type="text" id="patientFirstName" maxlength="30" placeholder="Ad" oninput="updateSideSummary()" /></div>
+                <div class="cyan-field"><label>Soyad *</label><input type="text" id="patientLastName" maxlength="30" placeholder="Soyad" oninput="updateSideSummary()" /></div>
               </div>
               <div class="row-2">
                 <div class="cyan-field"><label>TC Kimlik No *</label><input type="text" id="patientTc" maxlength="11" inputmode="numeric" placeholder="11 haneli TC Kimlik No" oninput="this.value=this.value.replace(/\D/g,''); updateSideSummary();" /></div>
@@ -461,8 +462,9 @@
 
         <div id="autoDoctorSetupBox" class="auto-setup-box hidden">
           <div style="font-weight:700; color:var(--ok); margin-bottom:8px;">Yönetici tarafından tanımlanmış doktor hesabı algılandı — Şifre Oluştur</div>
-          <div class="cyan-field"><label>Yeni Şifre Oluştur</label><input type="password" id="autoDocPass1" placeholder="En az 4 karakter" /></div>
-          <div class="cyan-field"><label>Yeni Şifre (Tekrar)</label><input type="password" id="autoDocPass2" placeholder="Şifreyi tekrar girin" /></div>
+          <div class="policy-note">Şifre 10–128 karakter olmalı, yaygın parolalar ve e-posta/isim ile aynı olmamalıdır.</div>
+          <div class="cyan-field"><label>Yeni Şifre Oluştur</label><input type="password" id="autoDocPass1" maxlength="128" placeholder="En az 10 karakter" /></div>
+          <div class="cyan-field"><label>Yeni Şifre (Tekrar)</label><input type="password" id="autoDocPass2" maxlength="128" placeholder="Şifreyi tekrar girin" /></div>
           <button class="btn-pill btn-cyan" style="width:100%;" onclick="submitAutoDoctorSetup()">Şifre Oluştur ve Giriş Yap</button>
         </div>
       </div>
@@ -475,20 +477,21 @@
       </div>
 
       <div id="patientRegisterBox" class="hidden" style="margin-top:12px;">
+        <div class="policy-note">Kullanıcı adı/ad 3–30 karakter olmalı (rezerve kelimeler engellenir). Şifre en az 10 karakter olmalıdır.</div>
         <div class="row-2">
-          <div class="cyan-field"><label>Ad Soyad</label><input type="text" id="pRegName" /></div>
+          <div class="cyan-field"><label>Ad Soyad</label><input type="text" id="pRegName" maxlength="30" /></div>
           <div class="cyan-field"><label>T.C. Kimlik No</label><input type="text" id="pRegTc" maxlength="11" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'')" /></div>
         </div>
         <div class="row-3">
-          <div class="cyan-field"><label>Yaş</label><input type="number" id="pRegAge" /></div>
+          <div class="cyan-field"><label>Yaş</label><input type="number" id="pRegAge" min="0" max="150" /></div>
           <div class="cyan-field"><label>E-posta</label><input type="email" id="pRegEmail" /></div>
-          <div class="cyan-field"><label>Şifre</label><input type="password" id="pRegPass" /></div>
+          <div class="cyan-field"><label>Şifre</label><input type="password" id="pRegPass" maxlength="128" /></div>
         </div>
         <button class="btn-pill btn-cyan" style="width:100%;" onclick="registerPatient()">Hasta Kaydı Oluştur ve Giriş Yap</button>
       </div>
 
       <div style="margin-top:14px; font-size:0.8rem; color:var(--muted);">
-        Yönetici: <code>admin@medeniyet.edu.tr</code> / <code>admin123</code> · Örnek doktor: <code>dr101@medeniyet.edu.tr</code> / <code>doc101</code>
+        Yönetici: <code>admin@medeniyet.edu.tr</code> · Örnek doktor: <code>dr101@medeniyet.edu.tr</code>
       </div>
     </div>
   </div>
@@ -509,18 +512,24 @@
 
   <script>
     const STORAGE_KEYS = {
-      admin: "ms_admin_v3",
-      doctors: "ms_doctors_v3",
-      patients: "ms_patients_v3",
-      session: "ms_session_v3",
-      tcMap: "ms_tc_map_v3",
-      appSeq: "ms_app_seq_v3"
+      admin: "ms_admin_v4",
+      doctors: "ms_doctors_v4",
+      patients: "ms_patients_v4",
+      appointments: "ms_appointments_v4",
+      queue: "ms_queue_v4",
+      session: "ms_session_v4",
+      tcMap: "ms_tc_map_v4",
+      appSeq: "ms_app_seq_v4",
+      authGuard: "ms_auth_guard_v4"
     };
+
+    const RESERVED_WORDS = new Set(["admin", "root", "support", "system", "api", "moderator"]);
+    const BANNED_PASSWORDS = new Set(["123456", "12345678", "123456789", "password", "admin123", "qwerty", "letmein", "abc123", "111111", "000000"]);
 
     let wasmReady = false, currentStep = 1, maxUnlockedStep = 1, currentClinics = [], currentNodes = [], selectedDoctor = "", selectedDateISO = "", selectedSlot = null, allowedDates = [], lastCreatedAppId = null, session = null, pendingViewAfterLogin = null;
 
     var Module = {
-      onRuntimeInitialized: function () {
+      onRuntimeInitialized: async function () {
         wasmReady = true;
         Module.ccall("wasm_init", null, [], []);
         const b = document.getElementById("wasmBadge");
@@ -531,14 +540,15 @@
         currentNodes = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_nodes", "number", [], [])));
         const wasmDoctors = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_doctors_all", "number", [], [])));
 
-        initStores(wasmDoctors);
-        syncPatientsToWasm();
+        await initStores(wasmDoctors);
+        restoreWasmStateFromStorage();
         populateClinics();
         populateNodes();
         populateDobSelects();
         buildAllowedDates();
         loadDoctors();
         restoreSessionUI();
+        bindEnterNavigation();
         updateSideSummary();
       }
     };
@@ -547,7 +557,48 @@
   <script>
     function loadJSON(k, f) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch { return f; } }
     function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
-    function hashPass(p) { let h = 2166136261; for (let i = 0; i < p.length; i++) { h ^= p.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+
+    function normalizeEmail(raw) { return (raw || "").trim().toLowerCase(); }
+    function isValidEmail(email) { return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email); }
+
+    function sanitizeUsernameOrName(raw) {
+      const clean = (raw || "").replace(/[\u0000-\u001F<>'"]/g, "").replace(/\s+/g, " ").trim();
+      if (clean.length < 3 || clean.length > 30) return { ok: false, reason: "Ad/kullanıcı adı 3–30 karakter olmalıdır." };
+      const tokens = clean.toLowerCase().split(/[\s._-]+/);
+      if (tokens.some(t => RESERVED_WORDS.has(t))) return { ok: false, reason: "Rezerve edilmiş kelime kullanılamaz." };
+      if (/(\.\.|__|-{2})/.test(clean)) return { ok: false, reason: "Ardışık nokta/alt çizgi/tire kullanılamaz." };
+      return { ok: true, value: clean };
+    }
+
+    function validatePassword(pass, email, name) {
+      if (typeof pass !== "string" || pass.length < 10 || pass.length > 128) return { ok: false, reason: "Şifre 10–128 karakter olmalıdır." };
+      const lower = pass.toLowerCase();
+      if (BANNED_PASSWORDS.has(lower)) return { ok: false, reason: "Bu şifre yaygın/güvensiz listesinde yer alıyor." };
+      if (email && lower === normalizeEmail(email)) return { ok: false, reason: "Şifre e-posta adresi ile aynı olamaz." };
+      if (name && lower === name.trim().toLowerCase()) return { ok: false, reason: "Şifre kullanıcı adı ile aynı olamaz." };
+      return { ok: true };
+    }
+
+    async function hashPasswordPBKDF2(password, saltHex = null) {
+      const enc = new TextEncoder();
+      let saltBytes;
+      if (saltHex) {
+        saltBytes = new Uint8Array(saltHex.match(/.{1,2}/g).map(h => parseInt(h, 16)));
+      } else {
+        saltBytes = crypto.getRandomValues(new Uint8Array(16));
+      }
+      const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: saltBytes, iterations: 120000, hash: "SHA-256" }, key, 256);
+      const hashHex = Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, "0")).join("");
+      const outSalt = Array.from(saltBytes).map(b => b.toString(16).padStart(2, "0")).join("");
+      return { salt: outSalt, hash: hashHex };
+    }
+
+    async function verifyPassword(password, rec) {
+      if (!rec || !rec.passwordHash || !rec.passwordSalt) return false;
+      const calc = await hashPasswordPBKDF2(password, rec.passwordSalt);
+      return calc.hash === rec.passwordHash;
+    }
 
     function tcToWasmId(tc) {
       const map = loadJSON(STORAGE_KEYS.tcMap, {});
@@ -565,29 +616,76 @@
       for (const [tc, id] of Object.entries(map)) if (id === wasmId) return tc;
       return String(wasmId);
     }
+
     function generateAppointmentId() {
       let seq = parseInt(localStorage.getItem(STORAGE_KEYS.appSeq) || "5000", 10);
       const existing = new Set(getAppointmentsList().map(a => a.appId));
       do { seq += 1; } while (existing.has(seq));
       localStorage.setItem(STORAGE_KEYS.appSeq, String(seq)); return seq;
     }
-    function buildDefaultDoctors(wasmDoctors) {
-      return wasmDoctors.map(d => ({ docId: d.id, name: d.name, clinicIndex: d.clinicIndex, clinic: d.clinic, seniority: d.seniority, email: `dr${d.id}@medeniyet.edu.tr`, plainHint: `doc${d.id}`, passwordHash: hashPass(`doc${d.id}`), active: true }));
+
+    async function buildDefaultDoctors(wasmDoctors) {
+      const out = [];
+      for (const d of wasmDoctors) {
+        const cred = await hashPasswordPBKDF2(`Doc#${d.id}!Medeniyet2026`);
+        out.push({
+          docId: d.id, name: d.name, clinicIndex: d.clinicIndex, clinic: d.clinic, seniority: d.seniority,
+          email: `dr${d.id}@medeniyet.edu.tr`, plainHint: `Doc#${d.id}!Medeniyet2026`,
+          passwordSalt: cred.salt, passwordHash: cred.hash, active: true
+        });
+      }
+      return out;
     }
-    function initStores(wasmDoctors) {
-      if (!loadJSON(STORAGE_KEYS.admin, null)) saveJSON(STORAGE_KEYS.admin, { email: "admin@medeniyet.edu.tr", passwordHash: hashPass("admin123") });
-      if (!loadJSON(STORAGE_KEYS.doctors, null)) saveJSON(STORAGE_KEYS.doctors, buildDefaultDoctors(wasmDoctors));
+
+    async function initStores(wasmDoctors) {
+      if (!loadJSON(STORAGE_KEYS.admin, null)) {
+        const cred = await hashPasswordPBKDF2("Admin#Medeniyet2026!");
+        saveJSON(STORAGE_KEYS.admin, { email: "admin@medeniyet.edu.tr", passwordSalt: cred.salt, passwordHash: cred.hash });
+      }
+      if (!loadJSON(STORAGE_KEYS.doctors, null)) {
+        saveJSON(STORAGE_KEYS.doctors, await buildDefaultDoctors(wasmDoctors));
+      }
       if (!loadJSON(STORAGE_KEYS.patients, null)) saveJSON(STORAGE_KEYS.patients, []);
+      if (!loadJSON(STORAGE_KEYS.appointments, null)) saveJSON(STORAGE_KEYS.appointments, []);
+      if (!loadJSON(STORAGE_KEYS.queue, null)) saveJSON(STORAGE_KEYS.queue, []);
       if (!localStorage.getItem(STORAGE_KEYS.appSeq)) localStorage.setItem(STORAGE_KEYS.appSeq, "5000");
     }
-    function resetDoctorAccountsToDefault() {
+
+    function restoreWasmStateFromStorage() {
+      const patients = loadJSON(STORAGE_KEYS.patients, []);
+      patients.forEach(p => Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [tcToWasmId(p.tc), p.name, p.age]));
+
+      const apps = loadJSON(STORAGE_KEYS.appointments, []);
+      apps.forEach(a => {
+        const pid = a.patientId || tcToWasmId(a.tc || "00000000000");
+        Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [pid, a.patientName, a.age || 30]);
+        Module.ccall("wasm_add_appointment", "number", ["number", "number", "string", "string", "string", "number"], [a.appId, pid, a.clinic, a.doctor, a.date, a.timeSlot]);
+      });
+
+      const q = loadJSON(STORAGE_KEYS.queue, []);
+      q.forEach(item => {
+        const pid = item.patientId || tcToWasmId(item.tc || "00000000000");
+        Module.ccall("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [pid, item.name, item.clinic, item.priority]);
+      });
+    }
+
+    function persistAppointmentsFromWasm() {
+      const list = getAppointmentsList().map(a => ({ ...a, tc: wasmIdToTc(a.patientId) }));
+      saveJSON(STORAGE_KEYS.appointments, list);
+    }
+
+    function persistQueueFromWasm() {
+      const list = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_waiting_queue", "number", [], []))).map(q => ({ ...q, tc: wasmIdToTc(q.patientId) }));
+      saveJSON(STORAGE_KEYS.queue, list);
+    }
+
+    async function resetDoctorAccountsToDefault() {
       if (!wasmReady) return;
       const wasmDoctors = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_doctors_all", "number", [], [])));
-      saveJSON(STORAGE_KEYS.doctors, buildDefaultDoctors(wasmDoctors)); renderAdminDoctorsTable(); loadDoctors(); showStatus("Varsayılan doktor mail/şifreleri geri yüklendi.");
+      saveJSON(STORAGE_KEYS.doctors, await buildDefaultDoctors(wasmDoctors));
+      renderAdminDoctorsTable(); loadDoctors(); showStatus("Varsayılan doktor hesapları geri yüklendi.");
     }
-    function syncPatientsToWasm() {
-      loadJSON(STORAGE_KEYS.patients, []).forEach(p => Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [tcToWasmId(p.tc), p.name, p.age]));
-    }
+
     function showStatus(msg, isError = false) { const el = document.getElementById("statusBar"); el.textContent = msg; el.className = isError ? "err" : "ok"; }
     function openAuthModal(reason = "E-posta yazın; sistem rolü otomatik algılar.") { document.getElementById("authReasonText").textContent = reason; document.getElementById("authModal").classList.remove("hidden"); detectEmailRole(); }
     function closeAuthModal() { pendingViewAfterLogin = null; document.getElementById("authModal").classList.add("hidden"); }
@@ -604,15 +702,11 @@
     }
 
     function getFullPatientName() {
-      const first = document.getElementById("patientFirstName").value.trim();
-      const last = document.getElementById("patientLastName").value.trim();
-      return `${first} ${last}`.trim();
+      return `${document.getElementById("patientFirstName").value} ${document.getElementById("patientLastName").value}`.replace(/\s+/g, " ").trim();
     }
 
     function calcAgeFromDob() {
-      const d = parseInt(document.getElementById("dobDay").value, 10);
-      const m = parseInt(document.getElementById("dobMonth").value, 10);
-      const y = parseInt(document.getElementById("dobYear").value, 10);
+      const d = parseInt(document.getElementById("dobDay").value, 10), m = parseInt(document.getElementById("dobMonth").value, 10), y = parseInt(document.getElementById("dobYear").value, 10);
       if (!d || !m || !y) return null;
       const now = new Date();
       let age = now.getFullYear() - y;
@@ -621,76 +715,184 @@
     }
 
     function detectEmailRole() {
-      const email = document.getElementById("authEmail").value.trim().toLowerCase(), pill = document.getElementById("emailDetectPill"), normalBox = document.getElementById("normalPassBox"), setupBox = document.getElementById("autoDoctorSetupBox");
+      const email = normalizeEmail(document.getElementById("authEmail").value);
+      const pill = document.getElementById("emailDetectPill"), normalBox = document.getElementById("normalPassBox"), setupBox = document.getElementById("autoDoctorSetupBox");
       if (!email) { pill.textContent = "Hesap Algılama: E-posta bekleniyor"; normalBox.classList.remove("hidden"); setupBox.classList.add("hidden"); return; }
-      const admin = loadJSON(STORAGE_KEYS.admin, null);
-      if (admin && admin.email === email) { pill.textContent = "Algılanan Rol: Yönetici"; normalBox.classList.remove("hidden"); setupBox.classList.add("hidden"); return; }
-      const doc = loadJSON(STORAGE_KEYS.doctors, []).find(d => d.email === email);
-      if (doc) {
-        if (!doc.passwordHash) { pill.textContent = `Algılanan Rol: Yeni Doktor (${doc.name}) — Şifre Kurulumu`; normalBox.classList.add("hidden"); setupBox.classList.remove("hidden"); }
-        else { pill.textContent = `Algılanan Rol: Doktor (${doc.name})`; normalBox.classList.remove("hidden"); setupBox.classList.add("hidden"); }
-        return;
+      const doc = loadJSON(STORAGE_KEYS.doctors, []).find(d => normalizeEmail(d.email) === email);
+      if (doc && !doc.passwordHash) {
+        pill.textContent = "Yeni Doktor Hesabı — Şifre Kurulumu";
+        normalBox.classList.add("hidden"); setupBox.classList.remove("hidden"); return;
       }
-      const patient = loadJSON(STORAGE_KEYS.patients, []).find(p => p.email === email);
-      if (patient) { pill.textContent = `Algılanan Rol: Hasta (${patient.name})`; normalBox.classList.remove("hidden"); setupBox.classList.add("hidden"); return; }
-      pill.textContent = "Kayıtlı değil"; normalBox.classList.remove("hidden"); setupBox.classList.add("hidden");
+      pill.textContent = "Kimlik Doğrulama Hazır";
+      normalBox.classList.remove("hidden"); setupBox.classList.add("hidden");
     }
 
-    function completeLogin(s, msg, targetView = null) { session = s; saveJSON(STORAGE_KEYS.session, s); const next = targetView || pendingViewAfterLogin; pendingViewAfterLogin = null; document.getElementById("authModal").classList.add("hidden"); restoreSessionUI(); showStatus(msg); if (next) switchView(next); }
+    function getAuthGuard(email) {
+      const g = loadJSON(STORAGE_KEYS.authGuard, {});
+      return g[email] || { fails: 0, lockUntil: 0 };
+    }
+    function recordAuthFail(email) {
+      const g = loadJSON(STORAGE_KEYS.authGuard, {});
+      const cur = g[email] || { fails: 0, lockUntil: 0 };
+      cur.fails += 1;
+      if (cur.fails >= 3) cur.lockUntil = Date.now() + Math.min(60000, cur.fails * 5000);
+      g[email] = cur; saveJSON(STORAGE_KEYS.authGuard, g);
+    }
+    function clearAuthFail(email) {
+      const g = loadJSON(STORAGE_KEYS.authGuard, {});
+      delete g[email]; saveJSON(STORAGE_KEYS.authGuard, g);
+    }
 
-    function submitUnifiedLogin() {
-      const email = document.getElementById("authEmail").value.trim().toLowerCase(), hash = hashPass(document.getElementById("authPassword").value);
+    function setSessionCookie(s) {
+      const exp = Date.now() + 8 * 3600 * 1000;
+      const payload = { ...s, exp, sid: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()) };
+      session = payload;
+      saveJSON(STORAGE_KEYS.session, payload);
+      document.cookie = `ms_session=${encodeURIComponent(payload.sid)}; Max-Age=28800; Path=/; SameSite=Lax`;
+    }
+
+    function completeLogin(s, msg, targetView = null) {
+      setSessionCookie(s);
+      const next = targetView || pendingViewAfterLogin;
+      pendingViewAfterLogin = null;
+      document.getElementById("authModal").classList.add("hidden");
+      restoreSessionUI(); showStatus(msg);
+      if (next) switchView(next);
+    }
+
+    async function submitUnifiedLogin() {
+      const email = normalizeEmail(document.getElementById("authEmail").value);
+      const pass = document.getElementById("authPassword").value;
+      if (!isValidEmail(email) || !pass) return showStatus("E-posta veya şifre hatalı.", true);
+
+      const guard = getAuthGuard(email);
+      if (guard.lockUntil > Date.now()) {
+        const sec = Math.ceil((guard.lockUntil - Date.now()) / 1000);
+        return showStatus(`Çok fazla hatalı deneme. ${sec} saniye sonra tekrar deneyin.`, true);
+      }
+
       const admin = loadJSON(STORAGE_KEYS.admin, null);
-      if (admin && admin.email === email) { if (admin.passwordHash !== hash) return showStatus("Yönetici şifresi hatalı.", true); return completeLogin({ role: "admin", email: admin.email }, "Yönetici girişi başarılı.", "adminPanel"); }
-      const doc = loadJSON(STORAGE_KEYS.doctors, []).find(d => d.email === email);
-      if (doc) { if (!doc.passwordHash) { detectEmailRole(); return showStatus("Önce şifre oluşturun.", true); } if (doc.passwordHash !== hash) return showStatus("Doktor şifresi hatalı.", true); return completeLogin({ role: "doctor", email: doc.email, docId: doc.docId, doctorName: doc.name, clinic: doc.clinic }, `Hoş geldiniz, ${doc.name}.`, "doctorPanel"); }
-      const patient = loadJSON(STORAGE_KEYS.patients, []).find(p => p.email === email);
-      if (patient) { if (patient.passwordHash !== hash) return showStatus("Hasta şifresi hatalı.", true); Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [tcToWasmId(patient.tc), patient.name, patient.age]); return completeLogin({ role: "patient", email: patient.email, tc: patient.tc, name: patient.name, age: patient.age }, `Hoş geldiniz, ${patient.name}.`, "wizard"); }
-      showStatus("E-posta bulunamadı.", true);
+      if (admin && normalizeEmail(admin.email) === email && await verifyPassword(pass, admin)) {
+        clearAuthFail(email);
+        return completeLogin({ role: "admin", email: admin.email }, "Yönetici girişi başarılı.", "adminPanel");
+      }
+
+      const doc = loadJSON(STORAGE_KEYS.doctors, []).find(d => normalizeEmail(d.email) === email);
+      if (doc) {
+        if (!doc.passwordHash) { detectEmailRole(); return showStatus("Önce şifre oluşturun.", true); }
+        if (await verifyPassword(pass, doc)) {
+          clearAuthFail(email);
+          return completeLogin({ role: "doctor", email: doc.email, docId: doc.docId, doctorName: doc.name, clinic: doc.clinic }, `Hoş geldiniz, ${doc.name}.`, "doctorPanel");
+        }
+      }
+
+      const patient = loadJSON(STORAGE_KEYS.patients, []).find(p => normalizeEmail(p.email) === email);
+      if (patient && await verifyPassword(pass, patient)) {
+        clearAuthFail(email);
+        Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [tcToWasmId(patient.tc), patient.name, patient.age]);
+        return completeLogin({ role: "patient", email: patient.email, tc: patient.tc, name: patient.name, age: patient.age }, `Hoş geldiniz, ${patient.name}.`, "wizard");
+      }
+
+      recordAuthFail(email);
+      showStatus("E-posta veya şifre hatalı.", true);
     }
 
-    function submitAutoDoctorSetup() {
-      const email = document.getElementById("authEmail").value.trim().toLowerCase(), p1 = document.getElementById("autoDocPass1").value, p2 = document.getElementById("autoDocPass2").value;
-      if (p1.length < 4 || p1 !== p2) return showStatus("Eşleşen en az 4 karakter şifre girin.", true);
-      const docs = loadJSON(STORAGE_KEYS.doctors, []), doc = docs.find(d => d.email === email);
-      if (!doc) return showStatus("Doktor kaydı bulunamadı.", true);
-      doc.passwordHash = hashPass(p1); doc.plainHint = "özel"; saveJSON(STORAGE_KEYS.doctors, docs);
+    async function submitAutoDoctorSetup() {
+      const email = normalizeEmail(document.getElementById("authEmail").value);
+      const p1 = document.getElementById("autoDocPass1").value, p2 = document.getElementById("autoDocPass2").value;
+      const docs = loadJSON(STORAGE_KEYS.doctors, []), doc = docs.find(d => normalizeEmail(d.email) === email);
+      if (!doc) return showStatus("E-posta veya şifre hatalı.", true);
+      if (p1 !== p2) return showStatus("Şifreler eşleşmiyor.", true);
+      const pv = validatePassword(p1, email, doc.name);
+      if (!pv.ok) return showStatus(pv.reason, true);
+
+      const cred = await hashPasswordPBKDF2(p1);
+      doc.passwordSalt = cred.salt; doc.passwordHash = cred.hash; doc.plainHint = "PBKDF2";
+      saveJSON(STORAGE_KEYS.doctors, docs);
       document.getElementById("autoDocPass1").value = ""; document.getElementById("autoDocPass2").value = "";
       completeLogin({ role: "doctor", email: doc.email, docId: doc.docId, doctorName: doc.name, clinic: doc.clinic }, `Şifreniz oluşturuldu. Hoş geldiniz, ${doc.name}.`, "doctorPanel");
     }
 
-    function registerPatient() {
-      const name = document.getElementById("pRegName").value.trim(), tc = document.getElementById("pRegTc").value.trim(), age = parseInt(document.getElementById("pRegAge").value, 10), email = document.getElementById("pRegEmail").value.trim().toLowerCase(), pass = document.getElementById("pRegPass").value;
-      if (!name || tc.length !== 11 || isNaN(age) || !email || pass.length < 4) return showStatus("11 haneli T.C. Kimlik No ve tüm alanları doldurun.", true);
-      const pts = loadJSON(STORAGE_KEYS.patients, []); if (pts.some(p => p.email === email || p.tc === tc)) return showStatus("E-posta veya T.C. Kimlik No zaten kayıtlı.", true);
-      pts.push({ tc, name, age, email, passwordHash: hashPass(pass) }); saveJSON(STORAGE_KEYS.patients, pts);
-      Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [tcToWasmId(tc), name, age]);
-      completeLogin({ role: "patient", email, tc, name, age }, `Hasta kaydı tamamlandı: ${name}`, "wizard");
+    async function registerPatient() {
+      const nv = sanitizeUsernameOrName(document.getElementById("pRegName").value);
+      if (!nv.ok) return showStatus(nv.reason, true);
+      const tc = document.getElementById("pRegTc").value.trim();
+      const age = parseInt(document.getElementById("pRegAge").value, 10);
+      const email = normalizeEmail(document.getElementById("pRegEmail").value);
+      const pass = document.getElementById("pRegPass").value;
+
+      if (!isValidEmail(email)) return showStatus("Geçerli bir e-posta adresi girin.", true);
+      if (tc.length !== 11 || isNaN(age) || age < 0 || age > 150) return showStatus("11 haneli T.C. Kimlik No ve geçerli yaş girin.", true);
+      const pv = validatePassword(pass, email, nv.value);
+      if (!pv.ok) return showStatus(pv.reason, true);
+
+      const pts = loadJSON(STORAGE_KEYS.patients, []);
+      if (pts.some(p => normalizeEmail(p.email) === email || p.tc === tc)) return showStatus("Bu bilgilerle kayıtlı hesap zaten mevcut.", true);
+
+      const cred = await hashPasswordPBKDF2(pass);
+      pts.push({ tc, name: nv.value, age, email, passwordSalt: cred.salt, passwordHash: cred.hash });
+      saveJSON(STORAGE_KEYS.patients, pts);
+      Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [tcToWasmId(tc), nv.value, age]);
+      completeLogin({ role: "patient", email, tc, name: nv.value, age }, `Hasta kaydı tamamlandı: ${nv.value}`, "wizard");
     }
 
-    function addDoctorByAdmin() {
+    async function addDoctorByAdmin() {
       if (!session || session.role !== "admin") return showStatus("Yönetici girişi gerekli.", true);
-      const name = document.getElementById("newDocName").value.trim(), clinicIndex = parseInt(document.getElementById("newDocClinic").value, 10), email = document.getElementById("newDocEmail").value.trim().toLowerCase(), initPass = document.getElementById("newDocPass").value;
-      if (!name || !email) return showStatus("Doktor adı ve e-posta zorunlu.", true);
-      const docs = loadJSON(STORAGE_KEYS.doctors, []); if (docs.some(d => d.email === email)) return showStatus("Bu e-posta zaten kayıtlı.", true);
+      const nv = sanitizeUsernameOrName(document.getElementById("newDocName").value);
+      if (!nv.ok) return showStatus(nv.reason, true);
+      const clinicIndex = parseInt(document.getElementById("newDocClinic").value, 10);
+      const email = normalizeEmail(document.getElementById("newDocEmail").value);
+      const initPass = document.getElementById("newDocPass").value;
+      if (!isValidEmail(email)) return showStatus("Geçerli e-posta girin.", true);
+      const docs = loadJSON(STORAGE_KEYS.doctors, []);
+      if (docs.some(d => normalizeEmail(d.email) === email)) return showStatus("Bu e-posta zaten kayıtlı.", true);
+
+      let salt = null, hash = null, hint = "-";
+      if (initPass) {
+        const pv = validatePassword(initPass, email, nv.value);
+        if (!pv.ok) return showStatus(pv.reason, true);
+        const cred = await hashPasswordPBKDF2(initPass);
+        salt = cred.salt; hash = cred.hash; hint = "PBKDF2";
+      }
       const maxId = docs.reduce((m, d) => Math.max(m, d.docId), 200);
-      docs.push({ docId: maxId + 1, name, clinicIndex, clinic: currentClinics[clinicIndex] || "Genel", seniority: 5, email, plainHint: initPass ? "özel" : "-", passwordHash: initPass ? hashPass(initPass) : null, active: true });
-      saveJSON(STORAGE_KEYS.doctors, docs); document.getElementById("newDocName").value = ""; document.getElementById("newDocEmail").value = ""; document.getElementById("newDocPass").value = "";
-      renderAdminDoctorsTable(); loadDoctors(); showStatus(`${name} eklendi.`);
+      docs.push({ docId: maxId + 1, name: nv.value, clinicIndex, clinic: currentClinics[clinicIndex] || "Genel", seniority: 5, email, plainHint: hint, passwordSalt: salt, passwordHash: hash, active: true });
+      saveJSON(STORAGE_KEYS.doctors, docs);
+      document.getElementById("newDocName").value = ""; document.getElementById("newDocEmail").value = ""; document.getElementById("newDocPass").value = "";
+      renderAdminDoctorsTable(); loadDoctors(); showStatus(`${nv.value} eklendi.`);
     }
 
     function removeDoctorByAdmin(docId) { if (!session || session.role !== "admin") return; saveJSON(STORAGE_KEYS.doctors, loadJSON(STORAGE_KEYS.doctors, []).filter(d => d.docId !== docId)); renderAdminDoctorsTable(); loadDoctors(); showStatus("Doktor çıkarıldı."); }
-    function saveAdminAccount() {
+
+    async function saveAdminAccount() {
       if (!session || session.role !== "admin") return;
-      const admin = loadJSON(STORAGE_KEYS.admin, null), email = document.getElementById("adminEmailInput").value.trim().toLowerCase(), newPass = document.getElementById("adminPassInput").value;
-      if (!email) return showStatus("Yönetici e-postası boş olamaz.", true);
-      saveJSON(STORAGE_KEYS.admin, { email, passwordHash: newPass.length >= 4 ? hashPass(newPass) : admin.passwordHash });
-      session.email = email; saveJSON(STORAGE_KEYS.session, session); document.getElementById("adminPassInput").value = ""; restoreSessionUI(); showStatus("Yönetici güncellendi.");
+      const admin = loadJSON(STORAGE_KEYS.admin, null);
+      const email = normalizeEmail(document.getElementById("adminEmailInput").value);
+      const newPass = document.getElementById("adminPassInput").value;
+      if (!isValidEmail(email)) return showStatus("Geçerli yönetici e-postası girin.", true);
+      let nextSalt = admin.passwordSalt, nextHash = admin.passwordHash;
+      if (newPass) {
+        const pv = validatePassword(newPass, email, "admin");
+        if (!pv.ok) return showStatus(pv.reason, true);
+        const cred = await hashPasswordPBKDF2(newPass);
+        nextSalt = cred.salt; nextHash = cred.hash;
+      }
+      saveJSON(STORAGE_KEYS.admin, { email, passwordSalt: nextSalt, passwordHash: nextHash });
+      setSessionCookie({ role: "admin", email });
+      document.getElementById("adminPassInput").value = "";
+      restoreSessionUI(); showStatus("Yönetici hesabı güncellendi.");
     }
-    function logout() { session = null; localStorage.removeItem(STORAGE_KEYS.session); restoreSessionUI(); switchView("wizard"); showStatus("Çıkış yapıldı."); }
+
+    function logout() {
+      session = null; localStorage.removeItem(STORAGE_KEYS.session);
+      document.cookie = "ms_session=; Max-Age=0; Path=/; SameSite=Lax";
+      restoreSessionUI(); switchView("wizard"); showStatus("Çıkış yapıldı.");
+    }
 
     function restoreSessionUI() {
-      session = loadJSON(STORAGE_KEYS.session, null);
+      const stored = loadJSON(STORAGE_KEYS.session, null);
+      session = (stored && stored.exp > Date.now()) ? stored : null;
+      if (!stored || !session) localStorage.removeItem(STORAGE_KEYS.session);
+
       const badge = document.getElementById("roleBadge"), emailEl = document.getElementById("sessionEmail"), loginBtn = document.getElementById("loginOpenBtn"), logoutBtn = document.getElementById("logoutBtn"), docNav = document.getElementById("nav-doctorPanel"), adminNav = document.getElementById("nav-adminPanel");
       if (!session) { badge.textContent = "Misafir"; emailEl.textContent = ""; loginBtn.classList.remove("hidden"); logoutBtn.classList.add("hidden"); docNav.classList.add("hidden"); adminNav.classList.add("hidden"); return; }
       const map = { patient: "Hasta", doctor: "Doktor", admin: "Yönetici" };
@@ -775,13 +977,13 @@
       if (step === 2) return !!selectedDoctor;
       if (step === 3) return isAllowedDate(selectedDateISO) && selectedSlot !== null;
       if (step === 4) {
-        const fullName = getFullPatientName();
+        const nv = sanitizeUsernameOrName(getFullPatientName());
         const tc = document.getElementById("patientTc").value.trim();
         const phone = document.getElementById("patientPhone").value.trim();
-        const email = document.getElementById("patientEmail").value.trim();
+        const email = normalizeEmail(document.getElementById("patientEmail").value);
         const age = calcAgeFromDob();
         const kvkk = document.getElementById("kvkkCheck").checked;
-        return fullName.length >= 2 && tc.length === 11 && phone.length >= 10 && email.includes("@") && age !== null && kvkk;
+        return nv.ok && tc.length === 11 && phone.length >= 10 && isValidEmail(email) && age !== null && kvkk;
       }
       return true;
     }
@@ -818,16 +1020,34 @@
       if (currentStep === 2 && !selectedDoctor) return showStatus("Doktor seçin.", true);
       if (currentStep === 3 && (!isAllowedDate(selectedDateISO) || selectedSlot === null)) return showStatus("15 günlük takvimden geçerli bir tarih ve saat seçin.", true);
       if (currentStep === 4) {
-        if (!getFullPatientName()) return showStatus("Ad ve Soyad zorunludur.", true);
+        const nv = sanitizeUsernameOrName(getFullPatientName());
+        if (!nv.ok) return showStatus(nv.reason, true);
         if (document.getElementById("patientTc").value.trim().length !== 11) return showStatus("11 haneli TC Kimlik No giriniz.", true);
         if (document.getElementById("patientPhone").value.trim().length < 10) return showStatus("Telefon numarası giriniz.", true);
-        if (!document.getElementById("patientEmail").value.trim().includes("@")) return showStatus("Geçerli bir E-Posta giriniz.", true);
+        if (!isValidEmail(document.getElementById("patientEmail").value)) return showStatus("Geçerli bir E-Posta giriniz.", true);
         if (calcAgeFromDob() === null) return showStatus("Doğum tarihi (Gün / Ay / Yıl) seçiniz.", true);
         if (!document.getElementById("kvkkCheck").checked) return showStatus("KVKK onay kutusunu işaretleyiniz.", true);
       }
       if (currentStep === 5) return confirmAppointment();
       maxUnlockedStep = Math.max(maxUnlockedStep, currentStep + 1);
       goToStep(currentStep + 1);
+    }
+
+    function bindEnterNavigation() {
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const authModal = document.getElementById("authModal");
+        if (!authModal.classList.contains("hidden")) {
+          e.preventDefault();
+          if (!document.getElementById("autoDoctorSetupBox").classList.contains("hidden")) return submitAutoDoctorSetup();
+          if (!document.getElementById("patientRegisterBox").classList.contains("hidden") && e.target.closest("#patientRegisterBox")) return registerPatient();
+          return submitUnifiedLogin();
+        }
+        if (!document.getElementById("view-wizard").classList.contains("hidden")) {
+          e.preventDefault();
+          nextStep();
+        }
+      });
     }
 
     function updateSideSummary() {
@@ -896,21 +1116,23 @@
         <div><strong>Tarih & Saat:</strong> ${dateTR} • ${formatSlot(selectedSlot)}</div>
         <div><strong>Hasta:</strong> ${getFullPatientName()} (${gender})</div>
         <div><strong>TC Kimlik No:</strong> ${document.getElementById("patientTc").value}</div>
-        <div><strong>Telefon / E-Posta:</strong> ${document.getElementById("patientPhone").value} · ${document.getElementById("patientEmail").value}</div>
+        <div><strong>Telefon / E-Posta:</strong> ${document.getElementById("patientPhone").value} · ${normalizeEmail(document.getElementById("patientEmail").value)}</div>
         <div><strong>Doğum Tarihi:</strong> ${dob}</div>`;
     }
 
     function confirmAppointment() {
-      if (!validateStep(4)) return showStatus("Eksik kişisel bilgi var.", true);
-      const fullName = getFullPatientName(), tc = document.getElementById("patientTc").value.trim(), age = calcAgeFromDob();
+      if (!validateStep(4)) return showStatus("Eksik veya geçersiz kişisel bilgi var.", true);
+      const fullName = sanitizeUsernameOrName(getFullPatientName()).value;
+      const tc = document.getElementById("patientTc").value.trim(), age = calcAgeFromDob();
       const aid = generateAppointmentId(), clinic = currentClinics[parseInt(document.getElementById("clinicSelect").value || "0", 10)], dateTR = formatDateToTR(selectedDateISO);
       const wasmPid = tcToWasmId(tc);
       Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [wasmPid, fullName, age]);
       const res = Module.ccall("wasm_add_appointment", "number", ["number", "number", "string", "string", "string", "number"], [aid, wasmPid, clinic, selectedDoctor, dateTR, selectedSlot]);
       if (res === 1) {
+        persistAppointmentsFromWasm();
         lastCreatedAppId = aid; selectedSlot = null; maxUnlockedStep = 1;
         updateSideSummary();
-        showStatus(`Randevu oluşturuldu (No: #${aid}).`);
+        showStatus(`Randevu oluşturuldu ve kaydedildi (No: #${aid}).`);
         switchView("appointments"); goToStep(1);
       } else showStatus("Randevu kaydedilemedi (saat dolu olabilir).", true);
     }
@@ -930,7 +1152,12 @@
       document.getElementById("doctorScheduleBody").innerHTML = list.length ? list.map(a => `
         <tr><td><strong>${a.date}</strong></td><td><strong>${formatSlot(a.timeSlot)}</strong></td><td>#${a.appId}</td><td>${a.patientName}</td><td>${wasmIdToTc(a.patientId)}</td><td>${a.clinic}</td></tr>`).join("") : `<tr><td colspan="6" style="color:var(--muted);">Size ait randevu bulunmuyor.</td></tr>`;
     }
-    function deleteAppointment(id) { if (Module.ccall("wasm_delete_appointment", "number", ["number"], [id]) === 1) { showStatus(`Randevu iptal edildi (#${id}).`); refreshAppointments(); } }
+    function deleteAppointment(id) {
+      if (Module.ccall("wasm_delete_appointment", "number", ["number"], [id]) === 1) {
+        persistAppointmentsFromWasm();
+        showStatus(`Randevu iptal edildi (#${id}).`); refreshAppointments();
+      }
+    }
     function exportCSV() { const pre = document.getElementById("csvOutput"); pre.textContent = Module.UTF8ToString(Module.ccall("wasm_export_csv", "number", [], [])); pre.classList.add("active"); }
     function refreshPatients() {
       const list = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_patients", "number", [], [])));
@@ -945,11 +1172,16 @@
     }
     function clearTrieSearch() { document.getElementById("trieSearchInput").value = ""; document.getElementById("trieResultsBox").classList.remove("active"); }
     function enqueueWaiting() {
-      const tc = document.getElementById("qPatientTc").value.trim(), name = document.getElementById("qPatientName").value.trim(), clinic = document.getElementById("qClinic").value.trim() || "Acil Servis", prio = parseInt(document.getElementById("qPriority").value, 10) || 1;
-      if (tc.length !== 11 || !name) return showStatus("11 haneli T.C. Kimlik No ve Ad Soyad girin.", true);
-      Module.ccall("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [tcToWasmId(tc), name, clinic, prio]); refreshQueue();
+      const tc = document.getElementById("qPatientTc").value.trim(), nv = sanitizeUsernameOrName(document.getElementById("qPatientName").value), clinic = document.getElementById("qClinic").value.trim() || "Acil Servis", prio = parseInt(document.getElementById("qPriority").value, 10) || 1;
+      if (tc.length !== 11 || !nv.ok) return showStatus("11 haneli T.C. Kimlik No ve geçerli Ad Soyad girin.", true);
+      Module.ccall("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [tcToWasmId(tc), nv.value, clinic, prio]);
+      persistQueueFromWasm(); refreshQueue();
     }
-    function dequeueWaiting() { const item = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_dequeue_waiting", "number", [], []))); showStatus(item.name ? `Çağrıldı: ${item.name}` : "Kuyruk boş.", !item.name); refreshQueue(); }
+    function dequeueWaiting() {
+      const item = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_dequeue_waiting", "number", [], [])));
+      persistQueueFromWasm();
+      showStatus(item.name ? `Çağrıldı: ${item.name}` : "Kuyruk boş.", !item.name); refreshQueue();
+    }
     function refreshQueue() {
       const list = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_waiting_queue", "number", [], [])));
       document.getElementById("queueBody").innerHTML = list.length ? list.map((q, i) => `<tr><td>${i + 1}</td><td>${wasmIdToTc(q.patientId)}</td><td>${q.name}</td><td>${q.clinic}</td><td>${q.priority}</td></tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);">Kuyruk boş.</td></tr>`;
