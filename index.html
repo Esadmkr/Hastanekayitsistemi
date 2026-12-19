@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Medeniyet Sağlık | E-Randevu</title>
+  <title>Medeniyet Sağlık | E-Randevu & Giriş</title>
   <style>
     :root {
       --cyan: #06b6d4;
@@ -17,587 +17,334 @@
       --muted: #5b7680;
       --border: #d4eaee;
       --danger: #dc2626;
+      --ok: #0f766e;
     }
 
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 96px;
-      font-size: 16px;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 96px; font-size: 16px; }
+    .container { width: 94%; max-width: 1440px; margin: 0 auto; }
+    .hidden { display: none !important; }
 
-    .container {
-      width: 94%;
-      max-width: 1440px;
-      margin: 0 auto;
-    }
+    .topbar { background: var(--cyan-deep); color: var(--white); padding: 12px 0; font-size: 0.95rem; }
+    .topbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .search-wrap { flex: 1; max-width: 460px; position: relative; }
+    .search-wrap input { width: 100%; padding: 10px 38px 10px 16px; border-radius: 10px; border: none; background: var(--white); color: var(--text); font-size: 0.92rem; outline: none; }
+    .search-wrap span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--cyan-deep); cursor: pointer; }
+    .wasm-pill { background: rgba(255,255,255,0.2); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; }
+    .wasm-pill.ready { background: var(--white); color: var(--cyan-deep); }
+    .role-badge { background: var(--cyan); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; }
 
-    /* ÜST CYAN ŞERİT */
-    .topbar {
-      background: var(--cyan-deep);
-      color: var(--white);
-      padding: 12px 0;
-      font-size: 0.95rem;
-    }
-    .topbar-inner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .search-wrap {
-      flex: 1;
-      max-width: 480px;
-      position: relative;
-    }
-    .search-wrap input {
-      width: 100%;
-      padding: 11px 42px 11px 18px;
-      border-radius: 10px;
-      border: none;
-      background: var(--white);
-      color: var(--text);
-      font-size: 0.95rem;
-      outline: none;
-    }
-    .search-wrap span {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--cyan-deep);
-      cursor: pointer;
-      font-size: 1.05rem;
-    }
-    .wasm-pill {
-      background: rgba(255,255,255,0.2);
-      color: #fff;
-      padding: 7px 16px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-    .wasm-pill.ready {
-      background: var(--white);
-      color: var(--cyan-deep);
-    }
+    .navbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 16px 0; position: sticky; top: 0; z-index: 40; box-shadow: 0 3px 14px rgba(8, 145, 178, 0.06); }
+    .navbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
+    .brand-mark { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--cyan), var(--cyan-deep)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 900; }
+    .brand-name { font-size: 1.45rem; font-weight: 800; color: var(--cyan-deep); }
+    .brand-name span { color: var(--cyan); font-weight: 600; }
+    .nav-links { display: flex; gap: 20px; font-size: 0.95rem; font-weight: 600; color: var(--muted); flex-wrap: wrap; }
+    .nav-links a { text-decoration: none; color: inherit; cursor: pointer; padding: 6px 0; border-bottom: 3px solid transparent; }
+    .nav-links a:hover, .nav-links a.active { color: var(--cyan-deep); border-bottom-color: var(--cyan); }
+    .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    /* BEYAZ ANA NAVİGASYON */
-    .navbar {
-      background: var(--white);
-      border-bottom: 1px solid var(--border);
-      padding: 18px 0;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      box-shadow: 0 3px 14px rgba(8, 145, 178, 0.06);
-    }
-    .navbar-inner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .brand-mark {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--cyan), var(--cyan-deep));
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.6rem;
-      font-weight: 900;
-    }
-    .brand-name {
-      font-size: 1.55rem;
-      font-weight: 800;
-      color: var(--cyan-deep);
-      letter-spacing: 0.3px;
-    }
-    .brand-name span {
-      color: var(--cyan);
-      font-weight: 600;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 28px;
-      font-size: 1.02rem;
-      font-weight: 600;
-      color: var(--muted);
-    }
-    .nav-links a {
-      text-decoration: none;
-      color: inherit;
-      cursor: pointer;
-      padding: 6px 0;
-      border-bottom: 3px solid transparent;
-    }
-    .nav-links a:hover, .nav-links a.active {
-      color: var(--cyan-deep);
-      border-bottom-color: var(--cyan);
-    }
-
-    .nav-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .btn-pill {
-      border: none;
-      border-radius: 9px;
-      padding: 11px 20px;
-      font-size: 0.94rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
+    .btn-pill { border: none; border-radius: 9px; padding: 9px 15px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
     .btn-cyan { background: var(--cyan); color: #fff; }
     .btn-cyan:hover { background: var(--cyan-dark); }
     .btn-deep { background: var(--cyan-deep); color: #fff; }
-    .btn-deep:hover { opacity: 0.92; }
     .btn-ghost { background: var(--cyan-soft); color: var(--cyan-deep); border: 1px solid var(--cyan-tint); }
     .btn-ghost:hover { background: var(--cyan-tint); }
+    .btn-sm-danger { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .btn-sm-danger:hover { background: var(--danger); color: #fff; }
 
-    /* BİLDİRİM */
-    #statusBar {
-      width: 94%;
-      max-width: 1440px;
-      margin: 20px auto 0;
-      padding: 14px 20px;
-      border-radius: 10px;
-      font-size: 0.98rem;
-      font-weight: 500;
-      display: none;
-    }
+    #statusBar { width: 94%; max-width: 1440px; margin: 18px auto 0; padding: 13px 18px; border-radius: 10px; font-size: 0.95rem; font-weight: 500; display: none; }
     #statusBar.ok { display: block; background: #ecfeff; color: #0e7490; border: 1px solid #67e8f9; }
     #statusBar.err { display: block; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
 
-    /* GENİŞ ANA RANDEVU KARTI */
-    .main-wrap {
-      width: 94%;
-      max-width: 1440px;
-      margin: 28px auto 36px;
-    }
-    .wizard-card {
-      background: var(--white);
-      border-radius: 18px;
-      border: 1px solid var(--border);
-      box-shadow: 0 14px 40px rgba(14, 116, 144, 0.09);
-      overflow: hidden;
-      display: grid;
-      grid-template-columns: 380px 1fr;
-      min-height: 520px;
-    }
-    @media (max-width: 920px) {
-      .wizard-card { grid-template-columns: 1fr; }
-      .wizard-side { display: none; }
-      .nav-links { display: none; }
-    }
+    .main-wrap { width: 94%; max-width: 1440px; margin: 24px auto 36px; }
 
-    .wizard-side {
-      background: linear-gradient(160deg, var(--cyan) 0%, var(--cyan-deep) 100%);
-      color: var(--white);
-      padding: 40px 32px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .summary-glass {
-      background: rgba(255,255,255,0.16);
-      border: 1px solid rgba(255,255,255,0.28);
-      border-radius: 16px;
-      padding: 24px;
-      backdrop-filter: blur(6px);
-    }
-    .summary-glass h3 {
-      margin: 0 0 16px;
-      font-size: 1.05rem;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      border-bottom: 1px solid rgba(255,255,255,0.25);
-      padding-bottom: 10px;
-    }
-    .sum-item {
-      margin-bottom: 14px;
-      font-size: 0.98rem;
-      line-height: 1.4;
-    }
-    .sum-label {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      opacity: 0.8;
-      letter-spacing: 0.5px;
-    }
-    .sum-val { font-weight: 700; margin-top: 2px; }
-    .side-foot {
-      font-size: 0.88rem;
-      opacity: 0.9;
-      line-height: 1.55;
-    }
+    /* GİRİŞ EKRANI (3 ADIMLI ROL SEÇİMİ) */
+    .auth-shell { background: var(--white); border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 14px 40px rgba(14, 116, 144, 0.09); padding: 36px; }
+    .auth-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+    @media (max-width: 820px) { .auth-steps { grid-template-columns: 1fr; } }
+    .role-card { border: 2px solid var(--border); border-radius: 16px; padding: 20px; cursor: pointer; background: var(--white); transition: all 0.15s; }
+    .role-card:hover { border-color: var(--cyan); background: var(--cyan-soft); }
+    .role-card.active { border-color: var(--cyan-deep); background: var(--cyan-soft); box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2); }
+    .role-num { display: inline-block; background: var(--cyan); color: #fff; font-weight: 800; font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    .role-title { font-size: 1.2rem; font-weight: 800; color: var(--cyan-deep); margin-bottom: 4px; }
+    .role-desc { font-size: 0.9rem; color: var(--muted); }
 
-    .wizard-body {
-      padding: 44px 52px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .wizard-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 20px;
-      margin-bottom: 30px;
-    }
-    .wizard-head h1 {
-      margin: 0 0 8px;
-      font-size: 1.85rem;
-      color: var(--cyan-deep);
-    }
-    .wizard-head p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 1.05rem;
-    }
+    .auth-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .auth-tab { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: var(--muted); font-weight: 700; cursor: pointer; }
+    .auth-tab.active { background: var(--cyan-deep); color: #fff; border-color: var(--cyan-deep); }
 
+    .cyan-field { background: var(--cyan-soft); border: 1.5px solid var(--cyan-tint); border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+    .cyan-field:focus-within { border-color: var(--cyan); background: #fff; }
+    .cyan-field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--cyan-deep); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .cyan-field input, .cyan-field select { width: 100%; border: none; background: transparent; font-size: 1rem; color: var(--text); font-weight: 600; outline: none; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 720px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+
+    .wizard-card { background: var(--white); border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 14px 40px rgba(14, 116, 144, 0.09); overflow: hidden; display: grid; grid-template-columns: 360px 1fr; min-height: 500px; }
+    @media (max-width: 920px) { .wizard-card { grid-template-columns: 1fr; } .wizard-side { display: none; } }
+    .wizard-side { background: linear-gradient(160deg, var(--cyan) 0%, var(--cyan-deep) 100%); color: #fff; padding: 36px 28px; display: flex; flex-direction: column; justify-content: space-between; }
+    .summary-glass { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); border-radius: 16px; padding: 22px; }
+    .sum-item { margin-bottom: 12px; }
+    .sum-label { font-size: 0.75rem; opacity: 0.85; text-transform: uppercase; }
+    .sum-val { font-weight: 700; }
+    .wizard-body { padding: 38px 44px; display: flex; flex-direction: column; justify-content: space-between; }
+    .wizard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+    .wizard-head h1 { margin: 0 0 6px; font-size: 1.7rem; color: var(--cyan-deep); }
     .step-pane { display: none; }
     .step-pane.active { display: block; }
 
-    /* BÜYÜK CYAN-BEYAZ SEÇİM KUTULARI */
-    .cyan-field {
-      background: var(--cyan-soft);
-      border: 1.5px solid var(--cyan-tint);
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 18px;
-      transition: border 0.15s;
-    }
-    .cyan-field:focus-within {
-      border-color: var(--cyan);
-      background: #fff;
-    }
-    .cyan-field label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--cyan-deep);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .cyan-field select, .cyan-field input {
-      width: 100%;
-      border: none;
-      background: transparent;
-      font-size: 1.08rem;
-      color: var(--text);
-      font-weight: 600;
-      outline: none;
-      padding: 6px 0;
-      cursor: pointer;
-    }
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-    }
-    @media (max-width: 640px) { .row-2 { grid-template-columns: 1fr; } }
+    .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .doc-card { border: 1.5px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer; background: #fff; }
+    .doc-card.selected { border-color: var(--cyan-dark); background: var(--cyan-soft); box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2); }
+    .doc-name { font-weight: 700; color: var(--cyan-deep); }
+    .doc-meta { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
 
-    /* DOKTOR KARTLARI */
-    .doc-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 16px;
-    }
-    .doc-card {
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      cursor: pointer;
-      background: var(--white);
-      transition: all 0.15s;
-    }
-    .doc-card:hover { border-color: var(--cyan); background: var(--cyan-soft); }
-    .doc-card.selected {
-      border-color: var(--cyan-dark);
-      background: var(--cyan-soft);
-      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
-    }
-    .doc-name { font-weight: 700; color: var(--cyan-deep); font-size: 1.06rem; margin-bottom: 6px; }
-    .doc-meta { font-size: 0.88rem; color: var(--muted); }
-
-    /* SAAT SLOTLARI */
-    .slots-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
-      gap: 10px;
-      max-height: 230px;
-      overflow-y: auto;
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: #fafdfe;
-    }
-    .slot-btn {
-      padding: 10px 6px;
-      border-radius: 8px;
-      border: 1px solid var(--cyan-tint);
-      background: var(--white);
-      color: var(--cyan-deep);
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
-    .slot-btn:hover:not(:disabled) { background: var(--cyan-soft); border-color: var(--cyan); }
+    .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: #fafdfe; }
+    .slot-btn { padding: 9px 4px; border-radius: 8px; border: 1px solid var(--cyan-tint); background: #fff; color: var(--cyan-deep); font-weight: 700; cursor: pointer; }
     .slot-btn.selected { background: var(--cyan); color: #fff; border-color: var(--cyan); }
     .slot-btn:disabled { background: #fef2f2; color: #b91c1c; border-color: #fecaca; cursor: not-allowed; }
 
-    .cancel-hint {
-      margin-top: 28px;
-      font-size: 0.94rem;
-      color: var(--muted);
-    }
-    .cancel-hint a {
-      color: var(--cyan-dark);
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .cancel-hint a:hover { text-decoration: underline; }
+    .section-card { background: var(--white); border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(14, 116, 144, 0.07); padding: 28px 32px; min-height: 440px; }
+    .section-card h2 { margin: 0 0 18px; font-size: 1.35rem; color: var(--cyan-deep); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
+    th { background: var(--cyan-soft); color: var(--cyan-deep); font-size: 0.8rem; text-transform: uppercase; }
 
-    /* TABLO KARTLARI */
-    .section-card {
-      background: var(--white);
-      border-radius: 18px;
-      border: 1px solid var(--border);
-      box-shadow: 0 10px 30px rgba(14, 116, 144, 0.07);
-      padding: 32px 36px;
-      min-height: 460px;
-    }
-    .section-card h2 {
-      margin: 0 0 18px;
-      font-size: 1.4rem;
-      color: var(--cyan-deep);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.98rem; }
-    th, td { text-align: left; padding: 14px 14px; border-bottom: 1px solid var(--border); }
-    th { background: var(--cyan-soft); color: var(--cyan-deep); font-weight: 700; font-size: 0.84rem; text-transform: uppercase; }
-    .btn-sm-danger {
-      background: #fef2f2;
-      color: var(--danger);
-      border: 1px solid #fecaca;
-      padding: 7px 14px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-sm-danger:hover { background: var(--danger); color: #fff; }
-    .hidden { display: none; }
+    .trie-box { margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: var(--cyan-soft); border: 1px solid var(--cyan-tint); display: none; }
+    .trie-box.active { display: block; }
+    .csv-pre { background: #0f2933; color: #ecfeff; padding: 14px; border-radius: 12px; font-size: 0.86rem; white-space: pre-wrap; margin-top: 14px; display: none; }
+    .csv-pre.active { display: block; }
+    .path-result { margin-top: 16px; padding: 16px 20px; border-radius: 12px; background: var(--cyan-soft); border: 1.5px solid var(--cyan-tint); }
+    .tag-ok { color: var(--ok); font-weight: 700; }
+    .tag-wait { color: #b45309; font-weight: 700; }
 
-    /* KURUMSAL ALT BİLGİ (EKRANI DOLDURAN FOOTER) */
-    .info-footer {
-      background: var(--white);
-      border-top: 1px solid var(--border);
-      padding: 44px 0 36px;
-      margin-top: 20px;
-    }
-    .footer-grid {
-      display: grid;
-      grid-template-columns: 1.4fr 1fr 1fr 1fr;
-      gap: 32px;
-    }
-    @media (max-width: 820px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
-    .footer-col h4 {
-      margin: 0 0 14px;
-      font-size: 1.05rem;
-      color: var(--cyan-deep);
-      position: relative;
-      padding-bottom: 8px;
-    }
-    .footer-col h4::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 34px;
-      height: 3px;
-      background: var(--cyan);
-      border-radius: 2px;
-    }
-    .footer-col p, .footer-col li {
-      font-size: 0.92rem;
-      color: var(--muted);
-      line-height: 1.75;
-    }
-    .footer-col ul { list-style: none; padding: 0; margin: 0; }
-    .footer-col li { cursor: pointer; }
-    .footer-col li:hover { color: var(--cyan-deep); }
-
-    /* ALT SABİT 5 ADIMLI SİHİRBAZ ÇUBUĞU */
-    .stepper-footer {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: var(--white);
-      border-top: 1px solid var(--border);
-      box-shadow: 0 -4px 20px rgba(14, 116, 144, 0.09);
-      z-index: 50;
-      padding: 14px 0;
-    }
-    .stepper-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .step-nav-btn {
-      padding: 12px 26px;
-      border-radius: 9px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--white);
-      color: var(--cyan-deep);
-      white-space: nowrap;
-    }
-    .step-nav-btn.primary {
-      background: var(--cyan);
-      border-color: var(--cyan);
-      color: #fff;
-    }
-    .step-nav-btn.primary:hover { background: var(--cyan-dark); }
-    .step-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .steps-track {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      overflow-x: auto;
-    }
-    .step-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      opacity: 0.55;
-      white-space: nowrap;
-    }
+    .stepper-footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--white); border-top: 1px solid var(--border); z-index: 50; padding: 12px 0; }
+    .stepper-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .step-nav-btn { padding: 10px 22px; border-radius: 9px; font-weight: 700; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--cyan-deep); }
+    .step-nav-btn.primary { background: var(--cyan); border-color: var(--cyan); color: #fff; }
+    .steps-track { display: flex; gap: 18px; overflow-x: auto; }
+    .step-item { display: flex; align-items: center; gap: 8px; cursor: pointer; opacity: 0.6; white-space: nowrap; }
     .step-item.active, .step-item.done { opacity: 1; }
-    .step-circle {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1.5px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 0.95rem;
-      color: var(--muted);
-      background: var(--white);
-    }
-    .step-item.active .step-circle {
-      background: var(--cyan);
-      border-color: var(--cyan);
-      color: #fff;
-    }
-    .step-item.done .step-circle {
-      background: var(--cyan-soft);
-      border-color: var(--cyan);
-      color: var(--cyan-deep);
-    }
-    .step-label { line-height: 1.25; }
-    .step-title { font-size: 0.88rem; font-weight: 700; color: var(--cyan-deep); }
-    .step-sub { font-size: 0.76rem; color: var(--muted); }
+    .step-circle { width: 34px; height: 34px; border-radius: 9px; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    .step-item.active .step-circle { background: var(--cyan); color: #fff; border-color: var(--cyan); }
   </style>
 </head>
 <body>
 
-  <!-- ÜST CYAN BAR -->
   <div class="topbar">
     <div class="container topbar-inner">
-      <div style="font-weight:700; letter-spacing:0.3px;">Medeniyet Sağlık Online Randevu Sistemi</div>
+      <div style="font-weight:700;">Medeniyet Sağlık E-Randevu Sistemi</div>
       <div class="search-wrap">
-        <input type="number" id="topSearchId" placeholder="Randevu ID ara (Binary Search)..." onkeydown="if(event.key==='Enter') searchAppointment()" />
-        <span onclick="searchAppointment()">🔍</span>
+        <input type="text" id="trieSearchInput" placeholder="Hasta adı ile önek ara (Trie)..." oninput="searchTrie()" />
+        <span onclick="searchTrie()">🔍</span>
       </div>
-      <span class="wasm-pill" id="wasmBadge">WASM Yükleniyor...</span>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span class="role-badge" id="roleBadge">Giriş Yapılmadı</span>
+        <span class="wasm-pill" id="wasmBadge">WASM Yükleniyor...</span>
+      </div>
     </div>
   </div>
 
-  <!-- ANA MENÜ -->
   <nav class="navbar">
     <div class="container navbar-inner">
-      <div class="brand" onclick="switchView('wizard')">
+      <div class="brand" onclick="handleBrandClick()">
         <div class="brand-mark">+</div>
         <div class="brand-name">Medeniyet <span>Sağlık</span></div>
       </div>
 
-      <div class="nav-links">
-        <a onclick="switchView('wizard')" id="nav-wizard" class="active">Tıbbi Birimler</a>
-        <a onclick="switchView('appointments')" id="nav-appointments">Randevularım</a>
-        <a onclick="switchView('patients')" id="nav-patients">Kayıtlı Hastalar</a>
+      <div class="nav-links" id="mainNavLinks">
+        <a onclick="switchView('wizard')" id="nav-wizard" class="patient-only">Randevu Al</a>
+        <a onclick="switchView('appointments')" id="nav-appointments" class="patient-only">Randevularım</a>
+        <a onclick="switchView('doctorPanel')" id="nav-doctorPanel" class="doctor-only hidden">Randevu Takvimim</a>
+        <a onclick="switchView('adminPanel')" id="nav-adminPanel" class="admin-only hidden">Yönetici Paneli</a>
+        <a onclick="switchView('patients')" id="nav-patients" class="admin-only doctor-only hidden">Hastalar</a>
+        <a onclick="switchView('queue')" id="nav-queue" class="patient-only doctor-only admin-only">Kuyruk</a>
+        <a onclick="switchView('route')" id="nav-route" class="patient-only doctor-only admin-only">Rota</a>
       </div>
 
       <div class="nav-actions">
-        <button class="btn-pill btn-deep" onclick="switchView('wizard')">E-Randevu</button>
-        <button class="btn-pill btn-cyan" onclick="switchView('appointments')">Randevu Listesi</button>
-        <button class="btn-pill btn-ghost" onclick="undoAction()">↩ Geri Al</button>
+        <span id="sessionEmail" style="font-size:0.86rem; color:var(--muted); font-weight:600;"></span>
+        <button class="btn-pill btn-ghost hidden" id="undoBtn" onclick="undoAction()">↩ Geri Al</button>
+        <button class="btn-pill btn-ghost hidden" id="redoBtn" onclick="redoAction()">↪ Yinele</button>
+        <button class="btn-pill btn-deep hidden" id="logoutBtn" onclick="logout()">Çıkış Yap</button>
       </div>
     </div>
   </nav>
 
   <div id="statusBar"></div>
 
-  <!-- ANA İÇERİK -->
   <main class="main-wrap">
 
-    <!-- 1. GÖRÜNÜM: 5 ADIMLI E-RANDEVU SİHİRBAZI -->
-    <div id="view-wizard">
+    <div id="trieResultsBox" class="trie-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="color:var(--cyan-deep);">Trie Arama Sonuçları</strong>
+        <button class="btn-pill btn-ghost" style="padding:4px 10px;" onclick="clearTrieSearch()">Kapat</button>
+      </div>
+      <div id="trieResultsList"></div>
+    </div>
+
+    <!-- 3 ADIMLI GİRİŞ EKRANI -->
+    <section id="view-auth" class="auth-shell">
+      <h1 style="margin:0 0 8px; color:var(--cyan-deep);">Sisteme Giriş</h1>
+      <p style="margin:0 0 22px; color:var(--muted);">Adım 1: Rolünü seç · Adım 2: Hesap/şifre işlemini tamamla · Adım 3: Panele gir.</p>
+
+      <div class="auth-steps">
+        <div class="role-card active" id="roleCard-patient" onclick="selectAuthRole('patient')">
+          <div class="role-num">1. HASTA GİRİŞİ</div>
+          <div class="role-title">Hasta Girişi & Kayıt</div>
+          <div class="role-desc">Hastalar kendi hesaplarını oluşturabilir, giriş yapabilir ve randevu alabilir.</div>
+        </div>
+        <div class="role-card" id="roleCard-doctor" onclick="selectAuthRole('doctor')">
+          <div class="role-num">2. DOKTOR GİRİŞİ</div>
+          <div class="role-title">Doktor Girişi</div>
+          <div class="role-desc">Kendi hesap açamazlar. Yöneticinin açtığı e-posta ile ilk şifreyi oluşturup giriş yaparlar.</div>
+        </div>
+        <div class="role-card" id="roleCard-admin" onclick="selectAuthRole('admin')">
+          <div class="role-num">3. YÖNETİCİ GİRİŞİ</div>
+          <div class="role-title">Yönetici Girişi</div>
+          <div class="role-desc">Yönetici girişi/şifre güncellemesi ve doktor hesaplarının açılması.</div>
+        </div>
+      </div>
+
+      <!-- 1. HASTA -->
+      <div id="authPane-patient">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="pTab-login" onclick="switchPatientAuthTab('login')">Hasta Girişi</button>
+          <button class="auth-tab" id="pTab-register" onclick="switchPatientAuthTab('register')">Hasta Kayıt Ol</button>
+        </div>
+
+        <div id="patientLoginForm">
+          <div class="row-2">
+            <div class="cyan-field"><label>E-posta</label><input type="email" id="pLoginEmail" placeholder="hasta@mail.com" /></div>
+            <div class="cyan-field"><label>Şifre</label><input type="password" id="pLoginPass" placeholder="Şifreniz" /></div>
+          </div>
+          <button class="btn-pill btn-cyan" onclick="loginPatient()">Hasta Girişi Yap</button>
+        </div>
+
+        <div id="patientRegisterForm" class="hidden">
+          <div class="row-2">
+            <div class="cyan-field"><label>Ad Soyad</label><input type="text" id="pRegName" placeholder="Örn: Zeynep Kaya" /></div>
+            <div class="cyan-field"><label>Hasta ID</label><input type="number" id="pRegId" placeholder="Örn: 2001" /></div>
+          </div>
+          <div class="row-3">
+            <div class="cyan-field"><label>Yaş</label><input type="number" id="pRegAge" placeholder="Örn: 28" /></div>
+            <div class="cyan-field"><label>E-posta</label><input type="email" id="pRegEmail" placeholder="zeynep@mail.com" /></div>
+            <div class="cyan-field"><label>Şifre Oluştur</label><input type="password" id="pRegPass" placeholder="En az 4 karakter" /></div>
+          </div>
+          <button class="btn-pill btn-deep" onclick="registerPatient()">Kayıt Ol ve Giriş Yap</button>
+        </div>
+      </div>
+
+      <!-- 2. DOKTOR -->
+      <div id="authPane-doctor" class="hidden">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="dTab-login" onclick="switchDoctorAuthTab('login')">Doktor Girişi</button>
+          <button class="auth-tab" id="dTab-activate" onclick="switchDoctorAuthTab('activate')">İlk Giriş / Şifre Oluştur</button>
+        </div>
+
+        <div id="doctorLoginForm">
+          <div class="row-2">
+            <div class="cyan-field"><label>Doktor E-posta</label><input type="email" id="dLoginEmail" placeholder="doktor@medeniyet.edu.tr" /></div>
+            <div class="cyan-field"><label>Şifre</label><input type="password" id="dLoginPass" placeholder="Şifreniz" /></div>
+          </div>
+          <button class="btn-pill btn-cyan" onclick="loginDoctor()">Doktor Girişi Yap</button>
+        </div>
+
+        <div id="doctorActivateForm" class="hidden">
+          <p style="color:var(--muted); font-size:0.92rem;">Doktorlar kayıt olamaz; yalnızca yöneticinin tanımladığı e-posta ile ilk şifrenizi oluşturabilirsiniz.</p>
+          <div class="row-3">
+            <div class="cyan-field"><label>Yöneticinin Açtığı E-posta</label><input type="email" id="dActEmail" placeholder="doktor@medeniyet.edu.tr" /></div>
+            <div class="cyan-field"><label>Yeni Şifre Oluştur</label><input type="password" id="dActPass" placeholder="Yeni şifre" /></div>
+            <div class="cyan-field"><label>Yeni Şifre (Tekrar)</label><input type="password" id="dActPass2" placeholder="Tekrar" /></div>
+          </div>
+          <button class="btn-pill btn-deep" onclick="activateDoctorPassword()">Şifre Oluştur ve Giriş Yap</button>
+        </div>
+      </div>
+
+      <!-- 3. YÖNETİCİ -->
+      <div id="authPane-admin" class="hidden">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="aTab-login" onclick="switchAdminAuthTab('login')">Yönetici Girişi</button>
+          <button class="auth-tab" id="aTab-pass" onclick="switchAdminAuthTab('pass')">Yönetici Şifre / Hesap Ayarla</button>
+        </div>
+
+        <div id="adminLoginForm">
+          <div class="row-2">
+            <div class="cyan-field"><label>Yönetici E-posta</label><input type="email" id="aLoginEmail" value="admin@medeniyet.edu.tr" /></div>
+            <div class="cyan-field"><label>Şifre</label><input type="password" id="aLoginPass" placeholder="Varsayılan: admin123" /></div>
+          </div>
+          <button class="btn-pill btn-deep" onclick="loginAdmin()">Yönetici Girişi Yap</button>
+        </div>
+
+        <div id="adminPassForm" class="hidden">
+          <div class="row-3">
+            <div class="cyan-field"><label>Yönetici E-posta</label><input type="email" id="aSetEmail" value="admin@medeniyet.edu.tr" /></div>
+            <div class="cyan-field"><label>Mevcut Şifre</label><input type="password" id="aOldPass" placeholder="Mevcut şifre" /></div>
+            <div class="cyan-field"><label>Yeni Şifre</label><input type="password" id="aNewPass" placeholder="Yeni şifre" /></div>
+          </div>
+          <button class="btn-pill btn-cyan" onclick="updateAdminCredentials()">Yönetici Bilgilerini Güncelle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- YÖNETİCİ PANELİ -->
+    <section id="view-adminPanel" class="section-card hidden">
+      <h2><span>Yönetici Paneli — Doktor Hesap Yönetimi</span></h2>
+      <p style="color:var(--muted); margin-top:0;">Buradan doktor adına e-posta tanımlayın. İsteğe bağlı ilk geçici şifre verebilir veya doktorun ilk girişte kendi şifresini oluşturmasını bırakabilirsiniz.</p>
+      <div class="row-3">
+        <div class="cyan-field">
+          <label>Kayıtlı Doktor Seç</label>
+          <select id="adminDoctorSelect"></select>
+        </div>
+        <div class="cyan-field">
+          <label>Doktor E-posta</label>
+          <input type="email" id="adminDocEmail" placeholder="selin.aydin@medeniyet.edu.tr" />
+        </div>
+        <div class="cyan-field">
+          <label>Geçici Şifre (Opsiyonel)</label>
+          <input type="password" id="adminDocTempPass" placeholder="Boşsa doktor ilk girişte belirler" />
+        </div>
+      </div>
+      <button class="btn-pill btn-deep" onclick="createDoctorAccountByAdmin()">Doktor Hesabı Oluştur / Güncelle</button>
+
+      <h3 style="margin-top:28px; color:var(--cyan-deep);">Tanımlı Doktor Hesapları</h3>
+      <table>
+        <thead>
+          <tr><th>Doktor</th><th>Poliklinik</th><th>E-posta</th><th>Durum</th><th>İşlem</th></tr>
+        </thead>
+        <tbody id="adminDoctorsBody"></tbody>
+      </table>
+    </section>
+
+    <!-- DOKTOR RANDEVU TAKVİMİ -->
+    <section id="view-doctorPanel" class="section-card hidden">
+      <h2>
+        <span id="doctorPanelTitle">Doktor Randevu Takvimi</span>
+        <button class="btn-pill btn-ghost" onclick="refreshDoctorSchedule()">Yenile</button>
+      </h2>
+      <table>
+        <thead>
+          <tr><th>Tarih</th><th>Saat</th><th>Randevu ID</th><th>Hasta</th><th>Birim</th></tr>
+        </thead>
+        <tbody id="doctorScheduleBody"></tbody>
+      </table>
+    </section>
+
+    <!-- HASTA RANDEVU SİHİRBAZI -->
+    <div id="view-wizard" class="hidden">
       <div class="wizard-card">
         <aside class="wizard-side">
           <div class="summary-glass">
-            <h3>Seçim Özeti</h3>
-            <div class="sum-item">
-              <div class="sum-label">Tıbbi Birim</div>
-              <div class="sum-val" id="s-clinic">-</div>
-            </div>
-            <div class="sum-item">
-              <div class="sum-label">Doktor</div>
-              <div class="sum-val" id="s-doctor">Seçilmedi</div>
-            </div>
-            <div class="sum-item">
-              <div class="sum-label">Tarih & Saat</div>
-              <div class="sum-val" id="s-datetime">Seçilmedi</div>
-            </div>
-            <div class="sum-item">
-              <div class="sum-label">Hasta</div>
-              <div class="sum-val" id="s-patient">Girilmedi</div>
-            </div>
+            <h3 style="margin-top:0;">Seçim Özeti</h3>
+            <div class="sum-item"><div class="sum-label">Birim</div><div class="sum-val" id="s-clinic">-</div></div>
+            <div class="sum-item"><div class="sum-label">Doktor</div><div class="sum-val" id="s-doctor">Seçilmedi</div></div>
+            <div class="sum-item"><div class="sum-label">Tarih & Saat</div><div class="sum-val" id="s-datetime">Seçilmedi</div></div>
+            <div class="sum-item"><div class="sum-label">Hasta</div><div class="sum-val" id="s-patient">-</div></div>
           </div>
-          <div class="side-foot">
-            Tüm veri işlemleri AVL Ağacı, Quick Sort, Merge Sort, Binary Search ve Stack Undo algoritmalarıyla C / WebAssembly üzerinde çalışır.
-          </div>
+          <div style="font-size:0.86rem; opacity:0.9;">AVL, Trie, Quick Sort, Merge Sort, Binary Search, Stack, Queue ve Dijkstra aktif.</div>
         </aside>
 
         <section class="wizard-body">
@@ -605,224 +352,126 @@
             <div class="wizard-head">
               <div>
                 <h1 id="stepHeading">Tıbbi Birimler</h1>
-                <p id="stepSubheading">Randevu almak istediğiniz tıbbi birimi seçiniz</p>
+                <p id="stepSubheading" style="margin:0; color:var(--muted);">Poliklinik seçin</p>
               </div>
-              <button class="btn-pill btn-cyan" id="topNextBtn" onclick="nextStep()" style="padding:12px 26px;">İleri →</button>
+              <button class="btn-pill btn-cyan" id="topNextBtn" onclick="nextStep()">İleri →</button>
             </div>
 
-            <!-- ADIM 1 -->
             <div class="step-pane active" id="pane-1">
-              <div class="cyan-field">
-                <label>Tıbbi Birim (Poliklinik)</label>
-                <select id="clinicSelect" onchange="loadDoctors(); updateSideSummary();"></select>
-              </div>
-              <p style="font-size:0.95rem; color:var(--muted); margin:14px 0 0;">
-                21 farklı poliklinik ve 49 uzman hekim arasından seçim yaparak bir sonraki adıma geçebilirsiniz.
-              </p>
+              <div class="cyan-field"><label>Poliklinik</label><select id="clinicSelect" onchange="loadDoctors(); updateSideSummary();"></select></div>
             </div>
-
-            <!-- ADIM 2 -->
             <div class="step-pane" id="pane-2">
-              <p style="font-size:0.92rem; color:var(--muted); margin-top:0;">
-                Hekimler <strong>Quick Sort</strong> ile kıdem yılına göre büyükten küçüğe sıralanmıştır.
-              </p>
               <div class="doc-grid" id="doctorCards"></div>
             </div>
-
-            <!-- ADIM 3 -->
             <div class="step-pane" id="pane-3">
-              <div class="cyan-field">
-                <label>Randevu Tarihi (En geç 15 gün)</label>
-                <input type="date" id="appDate" onchange="renderSlots(); updateSideSummary();" />
-              </div>
-              <label style="display:block; font-size:0.82rem; font-weight:700; color:var(--cyan-deep); margin-bottom:10px; text-transform:uppercase;">
-                Uygun Saat Seçiniz (10 Dakikalık Dilimler)
-              </label>
+              <div class="cyan-field"><label>Tarih (En geç 15 gün)</label><input type="date" id="appDate" onchange="renderSlots(); updateSideSummary();" /></div>
               <div class="slots-grid" id="slotGrid"></div>
             </div>
-
-            <!-- ADIM 4 -->
             <div class="step-pane" id="pane-4">
               <div class="row-2">
-                <div class="cyan-field">
-                  <label>Hasta ID</label>
-                  <input type="number" id="patientId" placeholder="Örn: 1001" oninput="updateSideSummary()" />
-                </div>
-                <div class="cyan-field">
-                  <label>Yaş</label>
-                  <input type="number" id="patientAge" placeholder="Örn: 25" min="0" max="150" oninput="updateSideSummary()" />
-                </div>
+                <div class="cyan-field"><label>Hasta ID</label><input type="number" id="patientId" readonly /></div>
+                <div class="cyan-field"><label>Yaş</label><input type="number" id="patientAge" readonly /></div>
               </div>
               <div class="row-2">
-                <div class="cyan-field">
-                  <label>Ad Soyad</label>
-                  <input type="text" id="patientName" placeholder="Örn: Ahmet Yilmaz" oninput="updateSideSummary()" />
-                </div>
-                <div class="cyan-field">
-                  <label>Randevu ID</label>
-                  <input type="number" id="appId" placeholder="Örn: 5001" oninput="updateSideSummary()" />
-                </div>
+                <div class="cyan-field"><label>Ad Soyad</label><input type="text" id="patientName" readonly /></div>
+                <div class="cyan-field"><label>Randevu ID</label><input type="number" id="appId" placeholder="Örn: 5001" /></div>
               </div>
-              <p style="font-size:0.88rem; color:var(--muted); margin:6px 0 0;">
-                Hasta ID sistemde kayıtlı değilse otomatik olarak <strong>AVL Ağacına</strong> eklenir.
-              </p>
             </div>
-
-            <!-- ADIM 5 -->
             <div class="step-pane" id="pane-5">
-              <div style="background:var(--cyan-soft); border:1.5px solid var(--cyan-tint); border-radius:12px; padding:22px; line-height:1.9; font-size:1.02rem;" id="confirmBox"></div>
+              <div style="background:var(--cyan-soft); border:1.5px solid var(--cyan-tint); border-radius:12px; padding:20px; line-height:1.9;" id="confirmBox"></div>
             </div>
-          </div>
-
-          <div class="cancel-hint">
-            <a onclick="switchView('appointments')">Randevu iptal işlemlerini ve kayıtlı randevuları görüntülemek için tıklayınız →</a>
           </div>
         </section>
       </div>
     </div>
 
-    <!-- 2. GÖRÜNÜM: RANDEVULAR -->
-    <div id="view-appointments" class="hidden">
-      <div class="section-card">
-        <h2>
-          <span>Randevular (Merge Sort ile Sıralı)</span>
-          <div style="display:flex; gap:10px;">
-            <button class="btn-pill btn-ghost" onclick="undoAction()">Son İşlemi Geri Al</button>
-            <button class="btn-pill btn-cyan" onclick="switchView('wizard')">+ Yeni Randevu</button>
-          </div>
-        </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Randevu ID</th>
-              <th>Hasta</th>
-              <th>Tıbbi Birim</th>
-              <th>Doktor</th>
-              <th>Tarih</th>
-              <th>Saat</th>
-              <th>İşlem</th>
-            </tr>
-          </thead>
-          <tbody id="appointmentsBody">
-            <tr><td colspan="7" style="color:var(--muted);">Kayıtlı randevu bulunmuyor.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <section id="view-appointments" class="section-card hidden">
+      <h2>
+        <span>Randevularım (Merge Sort)</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-pill btn-ghost" onclick="exportCSV()">CSV Dışa Aktar</button>
+          <button class="btn-pill btn-cyan" onclick="switchView('wizard')">+ Yeni Randevu</button>
+        </div>
+      </h2>
+      <table>
+        <thead><tr><th>ID</th><th>Hasta</th><th>Birim</th><th>Doktor</th><th>Tarih</th><th>Saat</th><th>İşlem</th></tr></thead>
+        <tbody id="appointmentsBody"></tbody>
+      </table>
+      <pre class="csv-pre" id="csvOutput"></pre>
+    </section>
 
-    <!-- 3. GÖRÜNÜM: HASTALAR -->
-    <div id="view-patients" class="hidden">
-      <div class="section-card">
-        <h2>
-          <span>Kayıtlı Hastalar (AVL Inorder Sıralaması)</span>
-          <button class="btn-pill btn-cyan" onclick="switchView('wizard')">+ Yeni Hasta / Randevu</button>
-        </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Hasta ID</th>
-              <th>Ad Soyad</th>
-              <th>Yaş</th>
-              <th>İşlem</th>
-            </tr>
-          </thead>
-          <tbody id="patientsBody">
-            <tr><td colspan="4" style="color:var(--muted);">Kayıtlı hasta bulunmuyor.</td></tr>
-          </tbody>
-        </table>
+    <section id="view-patients" class="section-card hidden">
+      <h2><span>Kayıtlı Hastalar (AVL Inorder)</span></h2>
+      <table>
+        <thead><tr><th>ID</th><th>Ad Soyad</th><th>Yaş</th><th>İşlem</th></tr></thead>
+        <tbody id="patientsBody"></tbody>
+      </table>
+    </section>
+
+    <section id="view-queue" class="section-card hidden">
+      <h2>
+        <span>Bekleme Kuyruğu (FIFO)</span>
+        <button class="btn-pill btn-cyan" onclick="dequeueWaiting()">Sıradakini Çağır</button>
+      </h2>
+      <div class="row-2">
+        <div class="cyan-field"><label>Hasta ID</label><input type="number" id="qPatientId" /></div>
+        <div class="cyan-field"><label>Ad Soyad</label><input type="text" id="qPatientName" /></div>
       </div>
-    </div>
+      <div class="row-2">
+        <div class="cyan-field"><label>Birim</label><input type="text" id="qClinic" value="Acil Servis" /></div>
+        <div class="cyan-field"><label>Öncelik (1-5)</label><input type="number" id="qPriority" min="1" max="5" value="1" /></div>
+      </div>
+      <button class="btn-pill btn-deep" style="margin-bottom:18px;" onclick="enqueueWaiting()">Kuyruğa Ekle</button>
+      <table>
+        <thead><tr><th>Sıra</th><th>ID</th><th>Ad Soyad</th><th>Birim</th><th>Öncelik</th></tr></thead>
+        <tbody id="queueBody"></tbody>
+      </table>
+    </section>
+
+    <section id="view-route" class="section-card hidden">
+      <h2>
+        <span>Hastane İçi Rota (Dijkstra)</span>
+        <button class="btn-pill btn-cyan" onclick="calculateRoute()">En Kısa Yolu Bul</button>
+      </h2>
+      <div class="row-2">
+        <div class="cyan-field"><label>Başlangıç</label><select id="srcNode"></select></div>
+        <div class="cyan-field"><label>Hedef</label><select id="dstNode"></select></div>
+      </div>
+      <div class="path-result" id="routeResult">Başlangıç ve hedef seçin.</div>
+    </section>
 
   </main>
 
-  <!-- KURUMSAL ALT BİLGİ ALANI -->
-  <section class="info-footer">
-    <div class="container footer-grid">
-      <div class="footer-col">
-        <div class="brand" style="margin-bottom:12px;">
-          <div class="brand-mark">+</div>
-          <div class="brand-name">Medeniyet <span>Sağlık</span></div>
-        </div>
-        <p>Modern veri yapıları ve WebAssembly altyapısı ile hızlı, güvenilir ve kesintisiz online randevu deneyimi sunuyoruz.</p>
-      </div>
-      <div class="footer-col">
-        <h4>Hızlı Erişim</h4>
-        <ul>
-          <li onclick="switchView('wizard')">Tıbbi Birimler</li>
-          <li onclick="switchView('appointments')">Randevularım</li>
-          <li onclick="switchView('patients')">Kayıtlı Hastalar</li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>Veri Yapıları</h4>
-        <ul>
-          <li>AVL Ağacı (Hasta Yönetimi)</li>
-          <li>Quick Sort (Kıdem Sıralaması)</li>
-          <li>Merge Sort & Binary Search</li>
-          <li>Stack (Geri Alma / Undo)</li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>Mesai Saatleri</h4>
-        <p>Sabah: 08:30 - 12:00<br/>Öğleden Sonra: 13:00 - 17:00<br/>Randevu Aralığı: 10 Dakika</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ALT SABİT 5 ADIMLI SİHİRBAZ ÇUBUĞU -->
-  <footer class="stepper-footer" id="stepperFooter">
+  <footer class="stepper-footer hidden" id="stepperFooter">
     <div class="container stepper-inner">
       <button class="step-nav-btn" id="prevBtn" onclick="prevStep()" disabled>← Geri</button>
-
       <div class="steps-track">
-        <div class="step-item active" onclick="goToStep(1)" id="st-1">
-          <div class="step-circle">1</div>
-          <div class="step-label">
-            <div class="step-title">Birim Seçimi</div>
-            <div class="step-sub">Tıbbi Birim</div>
-          </div>
-        </div>
-        <div class="step-item" onclick="goToStep(2)" id="st-2">
-          <div class="step-circle">2</div>
-          <div class="step-label">
-            <div class="step-title">Doktor Seçimi</div>
-            <div class="step-sub">Uzman Hekim</div>
-          </div>
-        </div>
-        <div class="step-item" onclick="goToStep(3)" id="st-3">
-          <div class="step-circle">3</div>
-          <div class="step-label">
-            <div class="step-title">Tarih & Saat</div>
-            <div class="step-sub">Randevu Zamanı</div>
-          </div>
-        </div>
-        <div class="step-item" onclick="goToStep(4)" id="st-4">
-          <div class="step-circle">4</div>
-          <div class="step-label">
-            <div class="step-title">Kişisel Bilgiler</div>
-            <div class="step-sub">Hasta Bilgileri</div>
-          </div>
-        </div>
-        <div class="step-item" onclick="goToStep(5)" id="st-5">
-          <div class="step-circle">5</div>
-          <div class="step-label">
-            <div class="step-title">Onay</div>
-            <div class="step-sub">Randevu Özeti</div>
-          </div>
-        </div>
+        <div class="step-item active" id="st-1" onclick="goToStep(1)"><div class="step-circle">1</div><div>Birim</div></div>
+        <div class="step-item" id="st-2" onclick="goToStep(2)"><div class="step-circle">2</div><div>Doktor</div></div>
+        <div class="step-item" id="st-3" onclick="goToStep(3)"><div class="step-circle">3</div><div>Tarih/Saat</div></div>
+        <div class="step-item" id="st-4" onclick="goToStep(4)"><div class="step-circle">4</div><div>Hasta</div></div>
+        <div class="step-item" id="st-5" onclick="goToStep(5)"><div class="step-circle">5</div><div>Onay</div></div>
       </div>
-
       <button class="step-nav-btn primary" id="nextBtn" onclick="nextStep()">İleri →</button>
     </div>
   </footer>
 
-  <!-- ÖNCE MODULE TANIMI, SONRA hastane.js (WASM YÜKLENME SIRASI DÜZELTİLDİ) -->
   <script>
+    const STORAGE_KEYS = {
+      admin: "ms_admin_v1",
+      doctors: "ms_doctors_v1",
+      patients: "ms_patients_v1",
+      session: "ms_session_v1"
+    };
+
     let wasmReady = false;
     let currentStep = 1;
     let currentClinics = [];
+    let currentNodes = [];
+    let allDoctors = [];
     let selectedDoctor = "";
     let selectedSlot = null;
+    let session = null;
 
     var Module = {
       onRuntimeInitialized: function () {
@@ -832,30 +481,57 @@
         badge.textContent = "WASM Hazır";
         badge.classList.add("ready");
 
-        const clinicsPtr = Module.ccall("wasm_get_clinics", "number", [], []);
-        currentClinics = JSON.parse(Module.UTF8ToString(clinicsPtr));
+        currentClinics = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_clinics", "number", [], [])));
+        currentNodes = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_nodes", "number", [], [])));
+        allDoctors = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_doctors_all", "number", [], [])));
+
+        initDefaultAuthStore();
+        syncPatientsToWasm();
         populateClinics();
+        populateNodes();
+        populateAdminDoctorSelect();
         setDefaultDateBounds();
         loadDoctors();
-        updateSideSummary();
+        restoreSessionUI();
       }
     };
   </script>
   <script src="hastane.js"></script>
   <script>
-    const stepMeta = {
-      1: ["Tıbbi Birimler", "Randevu almak istediğiniz tıbbi birimi seçiniz"],
-      2: ["Doktor Seçimi", "Seçtiğiniz birimde görev yapan uzman hekimi seçiniz"],
-      3: ["Tarih ve Saat Seçimi", "Size uygun randevu gününü ve 10 dakikalık saat dilimini seçiniz"],
-      4: ["Kişisel Bilgiler", "Hasta ID, ad soyad, yaş ve randevu ID bilgilerinizi giriniz"],
-      5: ["Randevu Onayı", "Bilgilerinizi kontrol ederek randevuyu kaydedebilirsiniz"]
-    };
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch { return fallback; }
+    }
+    function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
-    function populateClinics() {
-      const sel = document.getElementById("clinicSelect");
-      sel.innerHTML = currentClinics
-        .map((c, idx) => `<option value="${idx}">${c}</option>`)
-        .join("");
+    function initDefaultAuthStore() {
+      if (!loadJSON(STORAGE_KEYS.admin, null)) {
+        saveJSON(STORAGE_KEYS.admin, { email: "admin@medeniyet.edu.tr", passwordHash: hashPass("admin123") });
+      }
+      if (!loadJSON(STORAGE_KEYS.patients, null)) {
+        saveJSON(STORAGE_KEYS.patients, []);
+      }
+      if (!loadJSON(STORAGE_KEYS.doctors, null)) {
+        saveJSON(STORAGE_KEYS.doctors, {});
+      }
+    }
+
+    function hashPass(p) {
+      let h = 2166136261;
+      for (let i = 0; i < p.length; i++) {
+        h ^= p.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function syncPatientsToWasm() {
+      const pts = loadJSON(STORAGE_KEYS.patients, []);
+      pts.forEach(p => {
+        Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [p.id, p.name, p.age]);
+      });
     }
 
     function showStatus(msg, isError = false) {
@@ -863,57 +539,283 @@
       el.textContent = msg;
       el.className = isError ? "err" : "ok";
     }
-    function clearStatus() {
-      const el = document.getElementById("statusBar");
-      el.className = "";
-      el.textContent = "";
+
+    function selectAuthRole(role) {
+      ["patient", "doctor", "admin"].forEach(r => {
+        document.getElementById(`roleCard-${r}`).classList.toggle("active", r === role);
+        document.getElementById(`authPane-${r}`).classList.toggle("hidden", r !== role);
+      });
     }
+
+    function switchPatientAuthTab(tab) {
+      document.getElementById("pTab-login").classList.toggle("active", tab === "login");
+      document.getElementById("pTab-register").classList.toggle("active", tab === "register");
+      document.getElementById("patientLoginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("patientRegisterForm").classList.toggle("hidden", tab !== "register");
+    }
+
+    function switchDoctorAuthTab(tab) {
+      document.getElementById("dTab-login").classList.toggle("active", tab === "login");
+      document.getElementById("dTab-activate").classList.toggle("active", tab === "activate");
+      document.getElementById("doctorLoginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("doctorActivateForm").classList.toggle("hidden", tab !== "activate");
+    }
+
+    function switchAdminAuthTab(tab) {
+      document.getElementById("aTab-login").classList.toggle("active", tab === "login");
+      document.getElementById("aTab-pass").classList.toggle("active", tab === "pass");
+      document.getElementById("adminLoginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("adminPassForm").classList.toggle("hidden", tab !== "pass");
+    }
+
+    function registerPatient() {
+      const name = document.getElementById("pRegName").value.trim();
+      const id = parseInt(document.getElementById("pRegId").value, 10);
+      const age = parseInt(document.getElementById("pRegAge").value, 10);
+      const email = document.getElementById("pRegEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("pRegPass").value;
+      if (!name || isNaN(id) || isNaN(age) || !email || pass.length < 4) {
+        return showStatus("Tüm hasta kayıt alanlarını (şifre en az 4 karakter) doldurun.", true);
+      }
+      const pts = loadJSON(STORAGE_KEYS.patients, []);
+      if (pts.some(p => p.email === email || p.id === id)) {
+        return showStatus("Bu e-posta veya Hasta ID zaten kayıtlı.", true);
+      }
+      const record = { id, name, age, email, passwordHash: hashPass(pass) };
+      pts.push(record);
+      saveJSON(STORAGE_KEYS.patients, pts);
+      Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [id, name, age]);
+      setSession({ role: "patient", email, id, name, age });
+      showStatus(`Hasta kaydı oluşturuldu. Hoş geldiniz, ${name}.`);
+    }
+
+    function loginPatient() {
+      const email = document.getElementById("pLoginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("pLoginPass").value;
+      const pts = loadJSON(STORAGE_KEYS.patients, []);
+      const user = pts.find(p => p.email === email && p.passwordHash === hashPass(pass));
+      if (!user) return showStatus("Hasta e-posta veya şifresi hatalı.", true);
+      Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [user.id, user.name, user.age]);
+      setSession({ role: "patient", email: user.email, id: user.id, name: user.name, age: user.age });
+      showStatus(`Hasta girişi başarılı: ${user.name}`);
+    }
+
+    function createDoctorAccountByAdmin() {
+      if (!session || session.role !== "admin") return showStatus("Bu işlem için yönetici girişi gerekli.", true);
+      const docId = parseInt(document.getElementById("adminDoctorSelect").value, 10);
+      const email = document.getElementById("adminDocEmail").value.trim().toLowerCase();
+      const tempPass = document.getElementById("adminDocTempPass").value;
+      const docInfo = allDoctors.find(d => d.id === docId);
+      if (!docInfo || !email) return showStatus("Doktor ve e-posta alanı zorunludur.", true);
+
+      const accounts = loadJSON(STORAGE_KEYS.doctors, {});
+      const existing = accounts[docId] || {};
+      accounts[docId] = {
+        docId,
+        doctorName: docInfo.name,
+        clinic: docInfo.clinic,
+        email,
+        passwordHash: tempPass ? hashPass(tempPass) : (existing.passwordHash || null),
+        activated: tempPass ? true : (existing.activated || false)
+      };
+      saveJSON(STORAGE_KEYS.doctors, accounts);
+      document.getElementById("adminDocTempPass").value = "";
+      renderAdminDoctorsTable();
+      showStatus(`${docInfo.name} için hesap tanımlandı (${email}).`);
+    }
+
+    function removeDoctorAccount(docId) {
+      const accounts = loadJSON(STORAGE_KEYS.doctors, {});
+      delete accounts[docId];
+      saveJSON(STORAGE_KEYS.doctors, accounts);
+      renderAdminDoctorsTable();
+      showStatus("Doktor hesabı kaldırıldı.");
+    }
+
+    function activateDoctorPassword() {
+      const email = document.getElementById("dActEmail").value.trim().toLowerCase();
+      const p1 = document.getElementById("dActPass").value;
+      const p2 = document.getElementById("dActPass2").value;
+      if (!email || p1.length < 4 || p1 !== p2) {
+        return showStatus("E-posta girin ve eşleşen en az 4 karakterlik şifre oluşturun.", true);
+      }
+      const accounts = loadJSON(STORAGE_KEYS.doctors, {});
+      const entry = Object.values(accounts).find(a => a.email === email);
+      if (!entry) {
+        return showStatus("Bu e-posta için yönetici tarafından açılmış doktor hesabı bulunamadı.", true);
+      }
+      entry.passwordHash = hashPass(p1);
+      entry.activated = true;
+      saveJSON(STORAGE_KEYS.doctors, accounts);
+      setSession({ role: "doctor", email: entry.email, docId: entry.docId, doctorName: entry.doctorName, clinic: entry.clinic });
+      showStatus(`Doktor şifreniz oluşturuldu. Hoş geldiniz, ${entry.doctorName}.`);
+    }
+
+    function loginDoctor() {
+      const email = document.getElementById("dLoginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("dLoginPass").value;
+      const accounts = loadJSON(STORAGE_KEYS.doctors, {});
+      const entry = Object.values(accounts).find(a => a.email === email);
+      if (!entry) return showStatus("Doktor hesabı bulunamadı. Yöneticinin hesap açması gerekir.", true);
+      if (!entry.passwordHash) return showStatus("Henüz şifre oluşturmamışsınız. 'İlk Giriş / Şifre Oluştur' sekmesini kullanın.", true);
+      if (entry.passwordHash !== hashPass(pass)) return showStatus("Doktor şifresi hatalı.", true);
+      setSession({ role: "doctor", email: entry.email, docId: entry.docId, doctorName: entry.doctorName, clinic: entry.clinic });
+      showStatus(`Doktor girişi başarılı: ${entry.doctorName}`);
+    }
+
+    function loginAdmin() {
+      const email = document.getElementById("aLoginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("aLoginPass").value;
+      const admin = loadJSON(STORAGE_KEYS.admin, null);
+      if (!admin || admin.email !== email || admin.passwordHash !== hashPass(pass)) {
+        return showStatus("Yönetici e-posta veya şifresi hatalı.", true);
+      }
+      setSession({ role: "admin", email: admin.email });
+      showStatus("Yönetici girişi başarılı.");
+    }
+
+    function updateAdminCredentials() {
+      const email = document.getElementById("aSetEmail").value.trim().toLowerCase();
+      const oldPass = document.getElementById("aOldPass").value;
+      const newPass = document.getElementById("aNewPass").value;
+      const admin = loadJSON(STORAGE_KEYS.admin, null);
+      if (!admin || admin.passwordHash !== hashPass(oldPass)) {
+        return showStatus("Mevcut yönetici şifresi hatalı.", true);
+      }
+      if (!email || newPass.length < 4) {
+        return showStatus("Geçerli e-posta ve en az 4 karakter yeni şifre girin.", true);
+      }
+      saveJSON(STORAGE_KEYS.admin, { email, passwordHash: hashPass(newPass) });
+      showStatus("Yönetici e-posta ve şifresi güncellendi.");
+    }
+
+    function setSession(s) {
+      session = s;
+      saveJSON(STORAGE_KEYS.session, s);
+      restoreSessionUI();
+    }
+
+    function logout() {
+      session = null;
+      localStorage.removeItem(STORAGE_KEYS.session);
+      restoreSessionUI();
+      showStatus("Çıkış yapıldı.");
+    }
+
+    function handleBrandClick() {
+      if (!session) return switchView("auth");
+      if (session.role === "patient") switchView("wizard");
+      if (session.role === "doctor") switchView("doctorPanel");
+      if (session.role === "admin") switchView("adminPanel");
+    }
+
+    function restoreSessionUI() {
+      session = loadJSON(STORAGE_KEYS.session, null);
+      const badge = document.getElementById("roleBadge");
+      const emailEl = document.getElementById("sessionEmail");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const undoBtn = document.getElementById("undoBtn");
+      const redoBtn = document.getElementById("redoBtn");
+
+      if (!session) {
+        badge.textContent = "Giriş Yapılmadı";
+        emailEl.textContent = "";
+        logoutBtn.classList.add("hidden");
+        undoBtn.classList.add("hidden");
+        redoBtn.classList.add("hidden");
+        document.querySelectorAll("#mainNavLinks a").forEach(a => a.classList.add("hidden"));
+        switchView("auth");
+        return;
+      }
+
+      const labels = { patient: "1. Hasta", doctor: "2. Doktor", admin: "3. Yönetici" };
+      badge.textContent = labels[session.role];
+      emailEl.textContent = session.email;
+      logoutBtn.classList.remove("hidden");
+      undoBtn.classList.toggle("hidden", session.role === "doctor");
+      redoBtn.classList.toggle("hidden", session.role === "doctor");
+
+      document.querySelectorAll("#mainNavLinks a").forEach(a => {
+        const allowed = a.classList.contains(`${session.role}-only`);
+        a.classList.toggle("hidden", !allowed);
+      });
+
+      if (session.role === "patient") {
+        document.getElementById("patientId").value = session.id;
+        document.getElementById("patientName").value = session.name;
+        document.getElementById("patientAge").value = session.age;
+        switchView("wizard");
+      } else if (session.role === "doctor") {
+        switchView("doctorPanel");
+      } else if (session.role === "admin") {
+        renderAdminDoctorsTable();
+        switchView("adminPanel");
+      }
+    }
+
+    function switchView(view) {
+      if (!session && view !== "auth") view = "auth";
+      ["auth", "wizard", "appointments", "doctorPanel", "adminPanel", "patients", "queue", "route"].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle("hidden", v !== view);
+        const nav = document.getElementById(`nav-${v}`);
+        if (nav) nav.classList.toggle("active", v === view);
+      });
+      document.getElementById("stepperFooter").classList.toggle("hidden", !(session && session.role === "patient" && view === "wizard"));
+      if (view === "appointments") refreshAppointments();
+      if (view === "doctorPanel") refreshDoctorSchedule();
+      if (view === "adminPanel") renderAdminDoctorsTable();
+      if (view === "patients") refreshPatients();
+      if (view === "queue") refreshQueue();
+    }
+
+    function populateClinics() {
+      document.getElementById("clinicSelect").innerHTML = currentClinics.map((c, i) => `<option value="${i}">${c}</option>`).join("");
+    }
+    function populateNodes() {
+      const opts = currentNodes.map((n, i) => `<option value="${i}">${n}</option>`).join("");
+      document.getElementById("srcNode").innerHTML = opts;
+      document.getElementById("dstNode").innerHTML = opts;
+      if (currentNodes.length > 6) document.getElementById("dstNode").value = "6";
+    }
+    function populateAdminDoctorSelect() {
+      document.getElementById("adminDoctorSelect").innerHTML = allDoctors
+        .map(d => `<option value="${d.id}">${d.name} (${d.clinic})</option>`).join("");
+    }
+
+    function renderAdminDoctorsTable() {
+      const accounts = loadJSON(STORAGE_KEYS.doctors, {});
+      const tbody = document.getElementById("adminDoctorsBody");
+      const rows = Object.values(accounts);
+      tbody.innerHTML = rows.length ? rows.map(a => `
+        <tr>
+          <td><strong>${a.doctorName}</strong></td>
+          <td>${a.clinic}</td>
+          <td>${a.email}</td>
+          <td>${a.passwordHash ? '<span class="tag-ok">Aktif (Şifreli)</span>' : '<span class="tag-wait">İlk Giriş Bekleniyor</span>'}</td>
+          <td><button class="btn-sm-danger" onclick="removeDoctorAccount(${a.docId})">Kaldır</button></td>
+        </tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);">Henüz doktor hesabı tanımlanmadı.</td></tr>`;
+    }
+
     function formatSlot(slot) {
       return `${String(Math.floor(slot / 100)).padStart(2, "0")}:${String(slot % 100).padStart(2, "0")}`;
     }
-    function formatDateToTR(isoDate) {
-      if (!isoDate) return "";
-      const [y, m, d] = isoDate.split("-");
+    function formatDateToTR(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
       return `${d}/${m}/${y}`;
     }
     function setDefaultDateBounds() {
       const input = document.getElementById("appDate");
       const now = new Date();
-      const max = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
-      const toISO = (dt) => dt.toISOString().split("T")[0];
-      input.min = toISO(now);
-      input.max = toISO(max);
-      input.value = toISO(now);
-    }
-
-    function updateSideSummary() {
-      const clinic = currentClinics[parseInt(document.getElementById("clinicSelect").value || "0", 10)] || "-";
-      const dateTR = formatDateToTR(document.getElementById("appDate").value);
-      const name = document.getElementById("patientName").value.trim();
-      const pid = document.getElementById("patientId").value;
-
-      document.getElementById("s-clinic").textContent = clinic;
-      document.getElementById("s-doctor").textContent = selectedDoctor || "Seçilmedi";
-      document.getElementById("s-datetime").textContent = dateTR ? `${dateTR} ${selectedSlot ? "• " + formatSlot(selectedSlot) : ""}` : "Seçilmedi";
-      document.getElementById("s-patient").textContent = name ? `${name}${pid ? " (#" + pid + ")" : ""}` : "Girilmedi";
-    }
-
-    function switchView(view) {
-      ["wizard", "appointments", "patients"].forEach((v) => {
-        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== view);
-        const nav = document.getElementById(`nav-${v}`);
-        if (nav) nav.classList.toggle("active", v === view);
-      });
-      document.getElementById("stepperFooter").classList.toggle("hidden", view !== "wizard");
-      if (view === "appointments") refreshAppointments();
-      if (view === "patients") refreshPatients();
+      const max = new Date(now.getTime() + 15 * 86400000);
+      input.min = now.toISOString().split("T")[0];
+      input.max = max.toISOString().split("T")[0];
+      input.value = now.toISOString().split("T")[0];
     }
 
     function goToStep(step) {
-      if (step < 1 || step > 5) return;
-      clearStatus();
       currentStep = step;
-
       for (let i = 1; i <= 5; i++) {
         document.getElementById(`pane-${i}`).classList.toggle("active", i === step);
         const st = document.getElementById(`st-${i}`);
@@ -921,55 +823,46 @@
         if (i === step) st.classList.add("active");
         else if (i < step) st.classList.add("done");
       }
-
-      document.getElementById("stepHeading").textContent = stepMeta[step][0];
-      document.getElementById("stepSubheading").textContent = stepMeta[step][1];
       document.getElementById("prevBtn").disabled = step === 1;
-
-      const label = step === 5 ? "Randevuyu Onayla ✓" : "İleri →";
-      document.getElementById("nextBtn").textContent = label;
-      document.getElementById("topNextBtn").textContent = label;
-
+      const lbl = step === 5 ? "Randevuyu Onayla ✓" : "İleri →";
+      document.getElementById("nextBtn").textContent = lbl;
+      document.getElementById("topNextBtn").textContent = lbl;
       if (step === 2) loadDoctors();
       if (step === 3) renderSlots();
       if (step === 5) renderConfirmBox();
       updateSideSummary();
     }
-
-    function prevStep() { goToStep(currentStep - 1); }
-
+    function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
     function nextStep() {
-      if (!wasmReady) return showStatus("WebAssembly henüz yüklenmedi. Sayfayı localhost (Go Live veya python -m http.server) üzerinden açtığınızdan emin olun.", true);
-      if (currentStep === 2 && !selectedDoctor) return showStatus("Lütfen devam etmek için bir doktor seçin.", true);
-      if (currentStep === 3 && selectedSlot === null) return showStatus("Lütfen uygun bir saat dilimi seçin.", true);
-      if (currentStep === 4) {
-        const pid = parseInt(document.getElementById("patientId").value, 10);
-        const age = parseInt(document.getElementById("patientAge").value, 10);
-        const name = document.getElementById("patientName").value.trim();
-        const aid = parseInt(document.getElementById("appId").value, 10);
-        if (isNaN(pid) || isNaN(aid) || !name || isNaN(age) || age < 0 || age > 150) {
-          return showStatus("Lütfen Hasta ID, Ad Soyad, Yaş (0-150) ve Randevu ID alanlarını eksiksiz doldurun.", true);
-        }
-      }
+      if (currentStep === 2 && !selectedDoctor) return showStatus("Doktor seçin.", true);
+      if (currentStep === 3 && selectedSlot === null) return showStatus("Saat seçin.", true);
+      if (currentStep === 4 && !document.getElementById("appId").value) return showStatus("Randevu ID girin.", true);
       if (currentStep === 5) return confirmAppointment();
       goToStep(currentStep + 1);
     }
 
+    function updateSideSummary() {
+      const clinic = currentClinics[parseInt(document.getElementById("clinicSelect").value || "0", 10)] || "-";
+      const dateTR = formatDateToTR(document.getElementById("appDate").value);
+      document.getElementById("s-clinic").textContent = clinic;
+      document.getElementById("s-doctor").textContent = selectedDoctor || "Seçilmedi";
+      document.getElementById("s-datetime").textContent = dateTR ? `${dateTR} ${selectedSlot ? "• " + formatSlot(selectedSlot) : ""}` : "-";
+      document.getElementById("s-patient").textContent = session ? `${session.name} (#${session.id})` : "-";
+    }
+
     function loadDoctors() {
       if (!wasmReady) return;
-      const clinicIdx = parseInt(document.getElementById("clinicSelect").value || "0", 10);
-      const ptr = Module.ccall("wasm_get_doctors_by_clinic", "number", ["number"], [clinicIdx]);
-      const docs = JSON.parse(Module.UTF8ToString(ptr));
-      const grid = document.getElementById("doctorCards");
+      const idx = parseInt(document.getElementById("clinicSelect").value || "0", 10);
+      const docs = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_doctors_by_clinic", "number", ["number"], [idx])));
       selectedDoctor = docs.length ? docs[0].name : "";
-
+      const grid = document.getElementById("doctorCards");
       grid.innerHTML = "";
       docs.forEach((d, i) => {
         const card = document.createElement("div");
         card.className = "doc-card" + (i === 0 ? " selected" : "");
         card.innerHTML = `<div class="doc-name">${d.name}</div><div class="doc-meta">Kıdem: ${d.seniority} Yıl</div>`;
         card.onclick = () => {
-          document.querySelectorAll(".doc-card").forEach((c) => c.classList.remove("selected"));
+          document.querySelectorAll(".doc-card").forEach(c => c.classList.remove("selected"));
           card.classList.add("selected");
           selectedDoctor = d.name;
           selectedSlot = null;
@@ -980,34 +873,24 @@
       updateSideSummary();
     }
 
-    function getAppointmentsList() {
-      if (!wasmReady) return [];
-      const ptr = Module.ccall("wasm_get_appointments_sorted", "number", [], []);
-      return JSON.parse(Module.UTF8ToString(ptr));
-    }
-
     function renderSlots() {
-      const grid = document.getElementById("slotGrid");
-      const clinicIdx = parseInt(document.getElementById("clinicSelect").value || "0", 10);
-      const clinic = currentClinics[clinicIdx] || "";
+      const clinic = currentClinics[parseInt(document.getElementById("clinicSelect").value || "0", 10)] || "";
       const dateTR = formatDateToTR(document.getElementById("appDate").value);
-      const appts = getAppointmentsList();
-
       const slots = [];
       for (let h = 8; h <= 11; h++) for (let m = h === 8 ? 30 : 0; m < 60; m += 10) slots.push(h * 100 + m);
       for (let h = 13; h <= 16; h++) for (let m = 0; m < 60; m += 10) slots.push(h * 100 + m);
-
       selectedSlot = null;
+      const grid = document.getElementById("slotGrid");
       grid.innerHTML = "";
-      slots.forEach((s) => {
-        const booked = appts.some((a) => a.clinic === clinic && a.doctor === selectedDoctor && a.date === dateTR && a.timeSlot === s);
+      slots.forEach(s => {
+        const booked = Module.ccall("wasm_check_slot_binary_search", "number", ["string", "string", "number"], [clinic, dateTR, s]) === 1;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "slot-btn";
         btn.textContent = formatSlot(s);
         btn.disabled = booked;
         btn.onclick = () => {
-          document.querySelectorAll(".slot-btn").forEach((b) => b.classList.remove("selected"));
+          document.querySelectorAll(".slot-btn").forEach(b => b.classList.remove("selected"));
           btn.classList.add("selected");
           selectedSlot = s;
           updateSideSummary();
@@ -1019,115 +902,146 @@
     function renderConfirmBox() {
       const clinic = currentClinics[parseInt(document.getElementById("clinicSelect").value || "0", 10)];
       const dateTR = formatDateToTR(document.getElementById("appDate").value);
-      const pid = document.getElementById("patientId").value;
-      const name = document.getElementById("patientName").value.trim();
-      const age = document.getElementById("patientAge").value;
       const aid = document.getElementById("appId").value;
-
       document.getElementById("confirmBox").innerHTML = `
-        <div><strong>Tıbbi Birim:</strong> ${clinic}</div>
+        <div><strong>Birim:</strong> ${clinic}</div>
         <div><strong>Doktor:</strong> ${selectedDoctor}</div>
-        <div><strong>Tarih & Saat:</strong> ${dateTR} • ${selectedSlot ? formatSlot(selectedSlot) : "-"}</div>
-        <div><strong>Hasta:</strong> ${name} (ID: ${pid}, Yaş: ${age})</div>
+        <div><strong>Tarih & Saat:</strong> ${dateTR} • ${formatSlot(selectedSlot)}</div>
+        <div><strong>Hasta:</strong> ${session.name} (#${session.id})</div>
         <div><strong>Randevu ID:</strong> #${aid}</div>
       `;
     }
 
     function confirmAppointment() {
-      const pid = parseInt(document.getElementById("patientId").value, 10);
-      const age = parseInt(document.getElementById("patientAge").value, 10);
-      const name = document.getElementById("patientName").value.trim();
       const aid = parseInt(document.getElementById("appId").value, 10);
       const clinic = currentClinics[parseInt(document.getElementById("clinicSelect").value || "0", 10)];
       const dateTR = formatDateToTR(document.getElementById("appDate").value);
-
-      Module.ccall("wasm_add_patient", "number", ["number", "string", "number"], [pid, name, age]);
       const res = Module.ccall(
         "wasm_add_appointment", "number",
         ["number", "number", "string", "string", "string", "number"],
-        [aid, pid, clinic, selectedDoctor, dateTR, selectedSlot]
+        [aid, session.id, clinic, selectedDoctor, dateTR, selectedSlot]
       );
-
       if (res === 1) {
-        showStatus(`Randevu oluşturuldu! (#${aid} • ${selectedDoctor} • ${dateTR} ${formatSlot(selectedSlot)})`);
+        showStatus(`Randevu oluşturuldu (#${aid}).`);
         document.getElementById("appId").value = "";
         switchView("appointments");
         goToStep(1);
-      } else if (res === -3) {
-        showStatus("Seçilen doktorun bu saat dilimi dolu.", true);
       } else {
-        showStatus("Randevu kaydedilirken bir hata oluştu.", true);
+        showStatus("Randevu kaydedilemedi (saat dolu veya ID çakışması).", true);
       }
     }
 
-    function deletePatient(id) {
-      if (Module.ccall("wasm_delete_patient", "number", ["number"], [id]) === 1) {
-        showStatus(`Hasta silindi (#${id}).`);
-        refreshPatients();
-      }
-    }
-
-    function deleteAppointment(appId) {
-      if (Module.ccall("wasm_delete_appointment", "number", ["number"], [appId]) === 1) {
-        showStatus(`Randevu iptal edildi (#${appId}).`);
-        refreshAppointments();
-      }
-    }
-
-    function undoAction() {
-      if (!wasmReady) return;
-      const res = Module.ccall("wasm_undo", "number", [], []);
-      if (res === 1) showStatus("Son eklenen randevu geri alındı (Stack Undo).");
-      else if (res === 2) showStatus("Son iptal edilen randevu geri yüklendi (Stack Undo).");
-      else showStatus("Geri alınacak bir işlem bulunmuyor.", true);
-      refreshAppointments();
-    }
-
-    function searchAppointment() {
-      if (!wasmReady) return;
-      const targetId = parseInt(document.getElementById("topSearchId").value, 10);
-      if (isNaN(targetId)) return showStatus("Aramak için geçerli bir Randevu ID girin.", true);
-      const idx = Module.ccall("wasm_search_appointment", "number", ["number"], [targetId]);
-      if (idx === -1) {
-        showStatus(`#${targetId} ID'li randevu bulunamadı.`, true);
-      } else {
-        const a = getAppointmentsList()[idx];
-        showStatus(`Bulundu → ${a.patientName} • ${a.clinic} • ${a.doctor} • ${a.date} ${formatSlot(a.timeSlot)}`);
-        switchView("appointments");
-      }
-    }
-
-    function refreshPatients() {
-      if (!wasmReady) return;
-      const ptr = Module.ccall("wasm_get_patients", "number", [], []);
-      const list = JSON.parse(Module.UTF8ToString(ptr));
-      const tbody = document.getElementById("patientsBody");
-      tbody.innerHTML = list.length
-        ? list.map((p) => `
-          <tr>
-            <td>${p.id}</td>
-            <td>${p.name}</td>
-            <td>${p.age}</td>
-            <td><button class="btn-sm-danger" onclick="deletePatient(${p.id})">Sil</button></td>
-          </tr>`).join("")
-        : `<tr><td colspan="4" style="color:var(--muted);">Kayıtlı hasta bulunmuyor.</td></tr>`;
+    function getAppointmentsList() {
+      if (!wasmReady) return [];
+      return JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_appointments_sorted", "number", [], [])));
     }
 
     function refreshAppointments() {
-      const list = getAppointmentsList();
+      const list = getAppointmentsList().filter(a => session.role === "admin" || a.patientId === session.id);
       const tbody = document.getElementById("appointmentsBody");
-      tbody.innerHTML = list.length
-        ? list.map((a) => `
-          <tr>
-            <td><strong>#${a.appId}</strong></td>
-            <td>${a.patientName} (${a.patientId})</td>
-            <td>${a.clinic}</td>
-            <td>${a.doctor}</td>
-            <td>${a.date}</td>
-            <td>${formatSlot(a.timeSlot)}</td>
-            <td><button class="btn-sm-danger" onclick="deleteAppointment(${a.appId})">İptal Et</button></td>
-          </tr>`).join("")
-        : `<tr><td colspan="7" style="color:var(--muted);">Kayıtlı randevu bulunmuyor.</td></tr>`;
+      tbody.innerHTML = list.length ? list.map(a => `
+        <tr>
+          <td><strong>#${a.appId}</strong></td>
+          <td>${a.patientName} (${a.patientId})</td>
+          <td>${a.clinic}</td>
+          <td>${a.doctor}</td>
+          <td>${a.date}</td>
+          <td>${formatSlot(a.timeSlot)}</td>
+          <td><button class="btn-sm-danger" onclick="deleteAppointment(${a.appId})">İptal Et</button></td>
+        </tr>`).join("") : `<tr><td colspan="7" style="color:var(--muted);">Randevu bulunmuyor.</td></tr>`;
+    }
+
+    function refreshDoctorSchedule() {
+      if (!session || session.role !== "doctor") return;
+      document.getElementById("doctorPanelTitle").textContent = `${session.doctorName} — Randevu Takvimi`;
+      const toDateKey = (tr) => {
+        const [d, m, y] = tr.split("/");
+        return `${y}-${m}-${d}`;
+      };
+      const list = getAppointmentsList()
+        .filter(a => a.doctor === session.doctorName)
+        .sort((a, b) => (toDateKey(a.date).localeCompare(toDateKey(b.date))) || (a.timeSlot - b.timeSlot));
+
+      const tbody = document.getElementById("doctorScheduleBody");
+      tbody.innerHTML = list.length ? list.map(a => `
+        <tr>
+          <td><strong>${a.date}</strong></td>
+          <td><strong>${formatSlot(a.timeSlot)}</strong></td>
+          <td>#${a.appId}</td>
+          <td>${a.patientName} (${a.patientId})</td>
+          <td>${a.clinic}</td>
+        </tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);">Size ait randevu bulunmuyor.</td></tr>`;
+    }
+
+    function deleteAppointment(id) {
+      if (Module.ccall("wasm_delete_appointment", "number", ["number"], [id]) === 1) {
+        showStatus(`Randevu iptal edildi (#${id}).`);
+        refreshAppointments();
+      }
+    }
+    function undoAction() {
+      const r = Module.ccall("wasm_undo", "number", [], []);
+      showStatus(r ? "İşlem geri alındı." : "Geri alınacak işlem yok.", !r);
+      refreshAppointments();
+    }
+    function redoAction() {
+      const r = Module.ccall("wasm_redo", "number", [], []);
+      showStatus(r ? "İşlem yinelendi." : "Yinelenecek işlem yok.", !r);
+      refreshAppointments();
+    }
+    function exportCSV() {
+      const csv = Module.UTF8ToString(Module.ccall("wasm_export_csv", "number", [], []));
+      const pre = document.getElementById("csvOutput");
+      pre.textContent = csv;
+      pre.classList.add("active");
+    }
+    function refreshPatients() {
+      const list = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_patients", "number", [], [])));
+      document.getElementById("patientsBody").innerHTML = list.length ? list.map(p => `
+        <tr><td>${p.id}</td><td>${p.name}</td><td>${p.age}</td><td>-</td></tr>`).join("")
+        : `<tr><td colspan="4" style="color:var(--muted);">Hasta yok.</td></tr>`;
+    }
+    function searchTrie() {
+      if (!wasmReady) return;
+      const prefix = document.getElementById("trieSearchInput").value.trim();
+      const box = document.getElementById("trieResultsBox");
+      if (!prefix) return box.classList.remove("active");
+      const matches = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_trie_search_patients", "number", ["string"], [prefix])));
+      box.classList.add("active");
+      document.getElementById("trieResultsList").innerHTML = matches.length
+        ? matches.map(p => `<div>#${p.id} — ${p.name} (${p.age})</div>`).join("")
+        : "Eşleşme yok.";
+    }
+    function clearTrieSearch() {
+      document.getElementById("trieSearchInput").value = "";
+      document.getElementById("trieResultsBox").classList.remove("active");
+    }
+    function enqueueWaiting() {
+      const id = parseInt(document.getElementById("qPatientId").value, 10);
+      const name = document.getElementById("qPatientName").value.trim();
+      const clinic = document.getElementById("qClinic").value.trim() || "Acil Servis";
+      const prio = parseInt(document.getElementById("qPriority").value, 10) || 1;
+      if (isNaN(id) || !name) return showStatus("ID ve Ad Soyad girin.", true);
+      Module.ccall("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [id, name, clinic, prio]);
+      refreshQueue();
+    }
+    function dequeueWaiting() {
+      const item = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_dequeue_waiting", "number", [], [])));
+      showStatus(item.name ? `Çağrıldı: ${item.name}` : "Kuyruk boş.", !item.name);
+      refreshQueue();
+    }
+    function refreshQueue() {
+      const list = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_waiting_queue", "number", [], [])));
+      document.getElementById("queueBody").innerHTML = list.length ? list.map((q, i) => `
+        <tr><td>${i + 1}</td><td>${q.patientId}</td><td>${q.name}</td><td>${q.clinic}</td><td>${q.priority}</td></tr>`).join("")
+        : `<tr><td colspan="5" style="color:var(--muted);">Kuyruk boş.</td></tr>`;
+    }
+    function calculateRoute() {
+      const src = parseInt(document.getElementById("srcNode").value, 10);
+      const dst = parseInt(document.getElementById("dstNode").value, 10);
+      const res = JSON.parse(Module.UTF8ToString(Module.ccall("wasm_shortest_path_dijkstra", "number", ["number", "number"], [src, dst])));
+      document.getElementById("routeResult").innerHTML = res.distance < 0
+        ? "Yol bulunamadı." : `<strong>Rota:</strong> ${res.path.join(" → ")} · <strong>Mesafe:</strong> ${res.distance}`;
     }
   </script>
 </body>
