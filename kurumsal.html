@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Medeniyet Sağlık | Kurumsal</title>
+<style>
+:root{--navy:#0b2545;--cyan:#06b6d4;--cyan-dark:#0891b2;--cyan-deep:#0e7490;--cyan-soft:#ecfeff;--cyan-tint:#cffafe;--white:#fff;--bg:#f4fbfc;--text:#0f2933;--muted:#5b7680;--border:#d4eaee;}
+*{box-sizing:border-box;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;}
+body{margin:0;background:var(--bg);color:var(--text);}
+.container{width:95%;max-width:1480px;margin:0 auto;}
+.topbar{background:var(--cyan-deep);color:var(--white);padding:10px 0;font-size:.9rem;}
+.topbar-inner,.navbar-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;}
+.search-wrap{flex:1;max-width:430px;position:relative;min-width:200px;}
+.search-wrap input{width:100%;padding:8px 34px 8px 14px;border-radius:9px;border:none;background:var(--white);color:var(--text);font-size:.88rem;outline:none;}
+.search-wrap span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--cyan-deep);cursor:pointer;}
+.navbar{background:var(--white);border-bottom:1px solid var(--border);padding:13px 0;position:sticky;top:0;z-index:40;box-shadow:0 3px 14px rgba(8,145,178,.06);}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--cyan-deep);text-decoration:none;font-size:1.32rem;}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--cyan-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.35rem;font-weight:900;}
+.nav-links{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:.92rem;font-weight:600;color:var(--muted);}
+.nav-links a{text-decoration:none;color:inherit;padding:5px 0;border-bottom:2.5px solid transparent;transition:color .15s,border-color .15s;}
+.nav-links a.active,.nav-links a:hover{color:var(--cyan-deep);border-bottom-color:var(--cyan);}
+.btn-navy{background:var(--cyan-deep);color:#fff;border:none;border-radius:9px;padding:9px 16px;font-weight:700;font-size:.88rem;cursor:pointer;text-decoration:none;display:inline-block;}
+.page-banner{background:linear-gradient(105deg,var(--navy),var(--cyan-deep));color:#fff;padding:14px 0;}
+.page-banner h1{margin:0;font-size:1.3rem;font-weight:800;}
+.content{padding:24px 0 48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+.card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:22px;}
+.card h2{margin:0 0 10px;font-size:1.1rem;color:var(--navy);}
+.card p,.card li{color:var(--muted);font-size:.93rem;line-height:1.65;}
+.card ul{margin:0;padding-left:18px;}
+.span-full{grid-column:1 / -1;}
+@media(max-width:900px){.content{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="container topbar-inner">
+  <div>Medeniyet Sağlık Hastanesi · 444 0 540</div>
+  <div class="search-wrap"><input type="text" placeholder="Doktor, birim veya hasta ara..." onkeydown="if(event.key==='Enter')location.href='hekimlerimiz.html'"/><span onclick="location.href='hekimlerimiz.html'">🔍</span></div>
+  <div>Misafir · WASM Hazır</div>
+</div></div>
+<header class="navbar"><div class="container navbar-inner">
+  <a class="brand" href="index.html"><div class="brand-mark">+</div>Medeniyet <span>Sağlık</span></a>
+  <nav class="nav-links">
+    <a href="index.html">Ana Sayfa</a>
+    <a href="index.html?step=1">Tıbbi Birimler</a>
+    <a href="hekimlerimiz.html">Hekimlerimiz</a>
+    <a class="active" href="kurumsal.html">Kurumsal</a>
+    <a href="index.html#appointments">Randevularım</a>
+    <a href="index.html#patients">Hastalar</a>
+    <a href="index.html#queue">Kuyruk</a>
+    <a href="index.html#route">Hastane Rotası 🔒</a>
+  </nav>
+  <a class="btn-navy" href="index.html">Giriş Yap</a>
+</div></header>
+
+<section class="page-banner"><div class="container"><h1>Kurumsal</h1></div></section>
+
+<main class="container content">
+  <section class="card">
+    <h2>Vizyonumuz</h2>
+    <p>Kanıta dayalı tıp, erişilebilir dijital randevu altyapısı ve hasta güvenliği odaklı yaklaşımıyla bölgesel sağlık standartlarını ileri taşımak.</p>
+  </section>
+  <section class="card">
+    <h2>Misyonumuz</h2>
+    <p>21 tıbbi birim ve uzman hekim kadromuzla tanı, tedavi ve takip süreçlerini hızlı, şeffaf ve kesintisiz şekilde sunmak.</p>
+  </section>
+  <section class="card">
+    <h2>İletişim Bilgileri</h2>
+    <ul>
+      <li>Çağrı Merkezi: 444 0 540</li>
+      <li>E-Posta: info@medeniyet.edu.tr</li>
+      <li>Kampüs: Medeniyet Sağlık Hastanesi · Merkez</li>
+    </ul>
+  </section>
+  <section class="card span-full">
+    <h2>Kalite ve Hasta Hakları</h2>
+    <p>Tüm poliklinik ve servislerde KVKK uyumlu veri güvenliği, açık bilgilendirme, bekleme sırası takibi ve çok disiplinli konsültasyon süreçleri uygulanmaktadır.</p>
+  </section>
+</main>
+</body>
+</html>

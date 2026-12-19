@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Medeniyet Sağlık | Hekim Detayı</title>
+<style>
+:root{--navy:#0b2545;--cyan:#06b6d4;--cyan-dark:#0891b2;--cyan-deep:#0e7490;--bg:#f4fbfc;--white:#fff;--text:#0f2933;--muted:#5b7680;--border:#d4eaee;}
+*{box-sizing:border-box;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;}
+body{margin:0;background:var(--bg);color:var(--text);}
+.container{width:95%;max-width:1480px;margin:0 auto;}
+.topbar{background:var(--cyan-deep);color:var(--white);padding:10px 0;font-size:.9rem;}
+.topbar-inner,.navbar-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;}
+.search-wrap{flex:1;max-width:430px;position:relative;min-width:200px;}
+.search-wrap input{width:100%;padding:8px 34px 8px 14px;border-radius:9px;border:none;background:var(--white);color:var(--text);font-size:.88rem;outline:none;}
+.search-wrap span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--cyan-deep);cursor:pointer;}
+.navbar{background:var(--white);border-bottom:1px solid var(--border);padding:13px 0;position:sticky;top:0;z-index:40;box-shadow:0 3px 14px rgba(8,145,178,.06);}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--cyan-deep);text-decoration:none;font-size:1.32rem;}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--cyan-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.35rem;font-weight:900;}
+.nav-links{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:.92rem;font-weight:600;color:var(--muted);}
+.nav-links a{text-decoration:none;color:inherit;padding:5px 0;border-bottom:2.5px solid transparent;transition:color .15s,border-color .15s;}
+.nav-links a.active,.nav-links a:hover{color:var(--cyan-deep);border-bottom-color:var(--cyan);}
+.btn-navy{background:var(--cyan-deep);color:#fff;border:none;border-radius:9px;padding:9px 16px;font-weight:700;font-size:.88rem;cursor:pointer;text-decoration:none;display:inline-block;}
+.hero{background:linear-gradient(95deg,#09223a 0%,#0f5c6e 60%,#128c7e 100%);color:#fff;padding:34px 0;}
+.hero-grid{display:grid;grid-template-columns:132px 1fr;gap:26px;align-items:center;}
+.avatar{width:132px;height:152px;border-radius:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:800;letter-spacing:1px;}
+.hero h1{margin:0 0 6px;font-size:2rem;}
+.hero-sub{margin:0 0 18px;opacity:.92;font-size:1rem;}
+.meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:920px;}
+.meta-box{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 14px;font-size:.92rem;}
+.btn-book{display:inline-block;margin-top:16px;background:#10b981;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:9px;font-size:.92rem;}
+.content{padding:26px 0 48px;display:flex;flex-direction:column;gap:18px;}
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:22px 26px;}
+.card h2{margin:0 0 10px;font-size:1.18rem;color:var(--navy);}
+.card p{margin:0;color:var(--muted);line-height:1.6;}
+.card ul{margin:0;padding-left:20px;line-height:1.75;color:var(--text);}
+@media(max-width:820px){.hero-grid{grid-template-columns:1fr;}.avatar{width:96px;height:96px;font-size:1.8rem;}.meta-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="container topbar-inner">
+  <div>Medeniyet Sağlık Hastanesi · 444 0 540</div>
+  <div class="search-wrap"><input type="text" placeholder="Doktor, birim veya hasta ara..." onkeydown="if(event.key==='Enter')location.href='hekimlerimiz.html'"/><span onclick="location.href='hekimlerimiz.html'">🔍</span></div>
+  <div>Misafir · WASM Hazır</div>
+</div></div>
+<header class="navbar"><div class="container navbar-inner">
+  <a class="brand" href="index.html"><div class="brand-mark">+</div>Medeniyet <span>Sağlık</span></a>
+  <nav class="nav-links">
+    <a href="index.html">Ana Sayfa</a>
+    <a href="index.html?step=1">Tıbbi Birimler</a>
+    <a class="active" href="hekimlerimiz.html">Hekimlerimiz</a>
+    <a href="kurumsal.html">Kurumsal</a>
+    <a href="index.html#appointments">Randevularım</a>
+    <a href="index.html#patients">Hastalar</a>
+    <a href="index.html#queue">Kuyruk</a>
+    <a href="index.html#route">Hastane Rotası 🔒</a>
+  </nav>
+  <a class="btn-navy" href="index.html">Giriş Yap</a>
+</div></header>
+
+<section class="hero"><div class="container hero-grid">
+  <div class="avatar" id="docAvatar">DR</div>
+  <div>
+    <h1 id="docName">Hekim</h1>
+    <p class="hero-sub" id="docSummary"></p>
+    <div class="meta-grid">
+      <div class="meta-box"><strong>Kurum:</strong> Medeniyet Sağlık Hastanesi</div>
+      <div class="meta-box"><strong>Bölüm:</strong> <span id="docDept">-</span></div>
+      <div class="meta-box"><strong>Kıdem:</strong> <span id="docSeniority">-</span></div>
+      <div class="meta-box"><strong>E-Posta:</strong> <span id="docEmail">-</span></div>
+    </div>
+    <a class="btn-book" id="bookLink" href="index.html?step=1">Randevu Al</a>
+  </div>
+</div></section>
+
+<main class="container content">
+  <section class="card">
+    <h2>Mezuniyet ve Uzmanlık</h2>
+    <p id="docEdu">-</p>
+  </section>
+  <section class="card">
+    <h2>Mesleki Deneyim</h2>
+    <ul id="docExp"></ul>
+  </section>
+  <section class="card">
+    <h2>İlgi Alanları</h2>
+    <ul id="docInterests"></ul>
+  </section>
+</main>
+
+<script src="ortak-veri.js"></script>
+<script>
+const DOC_KEY="ms_doctors_v4";
+const FACULTIES=[
+  "İstanbul Üniversitesi Tıp Fakültesi",
+  "Hacettepe Üniversitesi Tıp Fakültesi",
+  "Ankara Üniversitesi Tıp Fakültesi",
+  "Ege Üniversitesi Tıp Fakültesi",
+  "Marmara Üniversitesi Tıp Fakültesi"
+];
+function getDoctors(){
+  try{
+    const s=JSON.parse(localStorage.getItem(DOC_KEY));
+    if(Array.isArray(s)&&s.length)return s;
+  }catch{}
+  return(typeof MS_DOCTORS!=="undefined"?MS_DOCTORS:[]).map(d=>({
+    ...d,
+    clinic:(typeof MS_CLINICS!=="undefined"&&MS_CLINICS[d.clinicIndex])||""
+  }));
+}
+function initials(name){
+  const parts=(name||"").replace(/^(Prof\.|Doç\.|Uzm\.|Op\.|Dr\.|Dt\.|Dyt\.)\s*/gi,"").trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0]||"")+((parts[parts.length-1]?.[0])||"")).toUpperCase()||"DR";
+}
+function buildDetails(d){
+  const sen=Number(d.seniority)||10;
+  const grad=Math.max(1986,2026-sen-6);
+  const spec=grad+5;
+  const fac=FACULTIES[(Number(d.docId)||sen)%FACULTIES.length];
+  const dept=d.clinic||"Tıbbi Birim";
+  return{
+    edu:`${fac} (${grad}) · ${dept} Uzmanlığı (${spec})`,
+    exp:[
+      `Medeniyet Sağlık Hastanesi — ${dept} (${sen} Yıl Kıdem)`,
+      `Eğitim ve Araştırma Hastanesi — ${dept} Polikliniği`
+    ],
+    interests:[
+      `${dept} Tanı ve Tedavisi`,
+      `Poliklinik Takibi ve Kontrol Muayenesi`,
+      `Koruyucu Hekimlik`
+    ]
+  };
+}
+const params=new URLSearchParams(location.search);
+const id=params.get("id");
+const docs=getDoctors();
+const doc=docs.find(d=>String(d.docId)===String(id))||docs[0];
+if(doc){
+  document.title=`Medeniyet Sağlık | ${doc.name}`;
+  document.getElementById("docAvatar").textContent=initials(doc.name);
+  document.getElementById("docName").textContent=doc.name;
+  document.getElementById("docSummary").textContent=`${doc.clinic} biriminde ${doc.seniority} yıl kıdemle görev yapan ${doc.name}.`;
+  document.getElementById("docDept").textContent=doc.clinic||"-";
+  document.getElementById("docSeniority").textContent=`${doc.seniority} Yıl`;
+  document.getElementById("docEmail").textContent=doc.email||"-";
+  document.getElementById("bookLink").href=`index.html?clinicIndex=${doc.clinicIndex}&doctor=${encodeURIComponent(doc.name)}&step=3`;
+  const det=buildDetails(doc);
+  document.getElementById("docEdu").textContent=det.edu;
+  document.getElementById("docExp").innerHTML=det.exp.map(x=>`<li>${x}</li>`).join("");
+  document.getElementById("docInterests").innerHTML=det.interests.map(x=>`<li>${x}</li>`).join("");
+}
+</script>
+</body>
+</html>
