@@ -83,19 +83,28 @@
   if (!cta.querySelector(".nav-e-group")) {
     const eGroup = document.createElement("div");
     eGroup.className = "nav-e-group";
-    eGroup.style.display = "inline-flex";
-    eGroup.style.gap = "6px";
-    eGroup.style.alignItems = "center";
     eGroup.innerHTML =
-      '<a class="nav-e-btn" href="index.html?view=wizard">E-Randevu</a>' +
-      '<a class="nav-e-btn" href="index.html?view=eHekim">E-Hekim</a>' +
-      '<a class="nav-e-btn" href="index.html?view=eSonuc">E-Sonuç</a>';
+      '<a class="nav-e-btn" href="index.html?view=wizard" data-view="wizard">E-Randevu</a>' +
+      '<a class="nav-e-btn" href="index.html?view=eHekim" data-view="eHekim">E-Hekim</a>' +
+      '<a class="nav-e-btn" href="index.html?view=eSonuc" data-view="eSonuc">E-Sonuç</a>';
 
     if (loginBtn && loginBtn.parentElement === cta) {
       cta.insertBefore(eGroup, loginBtn);
     } else {
       cta.prepend(eGroup);
     }
+  }
+
+  const isIndexPage = page === "" || page === "index.html";
+  if (isIndexPage) {
+    cta.querySelectorAll(".nav-e-btn[data-view]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        if (typeof window.switchView === "function") {
+          e.preventDefault();
+          window.switchView(link.getAttribute("data-view"));
+        }
+      });
+    });
   }
 
   if (loginBtn && !loginBtn.textContent.includes("👤")) {
@@ -106,10 +115,21 @@
     const quick = document.createElement("div");
     quick.className = "ms-mobile-quick";
     quick.innerHTML =
-      '<a class="ms-quick-btn" href="index.html?view=wizard">E-Randevu</a>' +
-      '<a class="ms-quick-btn" href="index.html?view=eHekim">E-Hekim</a>' +
-      '<a class="ms-quick-btn" href="index.html?view=eSonuc">E-Sonuç</a>';
+      '<a class="ms-quick-btn" href="index.html?view=wizard" data-view="wizard">E-Randevu</a>' +
+      '<a class="ms-quick-btn" href="index.html?view=eHekim" data-view="eHekim">E-Hekim</a>' +
+      '<a class="ms-quick-btn" href="index.html?view=eSonuc" data-view="eSonuc">E-Sonuç</a>';
     cta.prepend(quick);
+  }
+
+  if (isIndexPage) {
+    cta.querySelectorAll(".ms-quick-btn[data-view]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        if (typeof window.switchView === "function") {
+          e.preventDefault();
+          window.switchView(link.getAttribute("data-view"));
+        }
+      });
+    });
   }
 
   let burger = cta.querySelector(".ms-burger") || navbarInner.querySelector(".hamburger-btn");
@@ -141,11 +161,11 @@
       '<div class="ms-drawer-list">' +
       '<a class="ms-drawer-item" href="index.html">Ana Sayfa</a>' +
       '<a class="ms-drawer-item" href="index.html?view=clinicDetail">Tıbbi Birimler</a>' +
+      '<a class="ms-drawer-item" href="index.html?view=doctors">Hekimlerimiz</a>' +
+      '<a class="ms-drawer-item" href="index.html?view=corporate">Kurumsal</a>' +
       '<a class="ms-drawer-item" href="index.html?view=wizard">E-Randevu</a>' +
       '<a class="ms-drawer-item" href="index.html?view=eHekim">E-Hekim</a>' +
       '<a class="ms-drawer-item" href="index.html?view=eSonuc">E-Sonuç</a>' +
-      '<a class="ms-drawer-item" href="hekimlerimiz.html">Hekimlerimiz</a>' +
-      '<a class="ms-drawer-item" href="kurumsal.html">Kurumsal</a>' +
       '<a class="ms-drawer-item" href="index.html#appointments">Hasta Bilgisi</a>' +
       '<a class="ms-drawer-item" data-role="staff" href="index.html?view=queue">Bekleme Listesi</a>' +
       '<a class="ms-drawer-item" href="index.html?view=route">Hastane Rotası</a>' +
@@ -160,12 +180,23 @@
     const role = st?.role || "";
     const isStaff = role === "admin" || role === "doctor";
     const isAdmin = role === "admin";
+    const isDoctor = role === "doctor";
+
     document.querySelectorAll('[data-role="staff"]').forEach((el) => {
       el.classList.toggle("hidden", !isStaff);
     });
     document.querySelectorAll('[data-role="admin"]').forEach((el) => {
       el.classList.toggle("hidden", !isAdmin);
     });
+
+    const navDoc = document.getElementById("nav-doctorPanel");
+    const navAdm = document.getElementById("nav-adminPanel");
+    const navDs = document.getElementById("nav-dsLab");
+    const navQ = document.getElementById("nav-queue");
+    if (navDoc) navDoc.classList.toggle("hidden", !isDoctor);
+    if (navAdm) navAdm.classList.toggle("hidden", !isAdmin);
+    if (navDs) navDs.classList.toggle("hidden", !isAdmin);
+    if (navQ) navQ.classList.toggle("hidden", !isStaff);
   };
   window.msSyncNavVisibility();
 

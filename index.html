@@ -137,8 +137,8 @@ body{margin:0;background:var(--bg);color:var(--text);padding-bottom:92px;font-si
 table{width:100%;border-collapse:collapse;min-width:600px;font-size:.88rem;}.table-wrap{overflow-x:auto;}
 th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{background:var(--cyan-soft);color:var(--cyan-deep);font-size:.76rem;text-transform:uppercase;}
 .stepper-footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);padding:10px 0;z-index:50;}
-.stepper-inner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
-.steps-track{display:flex;gap:12px;overflow-x:auto;font-size:.86rem;}
+.stepper-inner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;}
+.steps-track{display:flex;gap:12px;overflow-x:auto;font-size:.86rem;flex:0 1 auto;}
 .step-item{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;font-weight:700;opacity:.65;padding:3px 6px;border-radius:8px;}
 .step-item.active{opacity:1;color:var(--cyan-deep);background:var(--cyan-soft);}
 .step-circle{width:26px;height:26px;border-radius:8px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.82rem;}
@@ -158,7 +158,7 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
 .info-banner{background:#f0fdff;border:1px solid #bae6fd;color:var(--navy);border-radius:12px;padding:10px 14px;font-size:.85rem;margin-bottom:12px;}
 @media (max-width:1100px){.weekly-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.ds-grid,.row-4{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media (max-width:960px){.hero-grid,.unit-grid,.clinic-layout,.wizard-card,.datetime-layout,.route-grid,.map-strip{grid-template-columns:1fr;}.clinic-toc{position:static;}.wizard-side{display:none;}.quick-grid,.img-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
-@media (max-width:640px){.quick-grid,.img-grid,.stats-grid,.row-2,.row-3,.row-4,.date-cards,.weekly-grid,.ds-grid,.doc-meta-grid{grid-template-columns:1fr;}.slots{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:640px){.quick-grid,.img-grid,.stats-grid,.row-2,.row-3,.row-4,.date-cards,.weekly-grid,.ds-grid,.doc-meta-grid{grid-template-columns:1fr;}.slots{grid-template-columns:repeat(2,minmax(0,1fr));}.stepper-inner{flex-wrap:wrap;}.steps-track{order:3;width:100%;}}
 </style>
 </head>
 <body>
@@ -179,8 +179,8 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
   <nav class="nav-links">
     <a onclick="switchView('home')" id="nav-home" class="active">Ana Sayfa</a>
     <a onclick="openClinicDetail(0)" id="nav-clinicDetail">Tıbbi Birimler</a>
-    <a href="hekimlerimiz.html">Hekimlerimiz</a>
-    <a href="kurumsal.html">Kurumsal</a>
+    <a onclick="switchView('doctors')" id="nav-doctors">Hekimlerimiz</a>
+    <a onclick="switchView('corporate')" id="nav-corporate">Kurumsal</a>
     <div class="nav-dropdown" id="nav-patientInfoGroup">
       <a class="nav-trigger" id="nav-patientInfo" onclick="openPatientInfo('appointments')">Hasta Bilgisi 🔒 ▾</a>
       <div class="nav-dropdown-menu">
@@ -247,6 +247,44 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
     </div>
   </div>
 
+  <section id="view-doctors" class="section-card hidden">
+    <h2 style="margin:0 0 12px;color:var(--navy);">Hekimlerimiz</h2>
+    <div class="row-2" style="margin-bottom:14px;">
+      <div class="field" style="margin-bottom:0;"><label>Birim Filtresi</label><select id="doctorsClinicFilter" onchange="renderDoctorsDirectory()"><option value="">Tüm Birimler</option></select></div>
+      <div class="field" style="margin-bottom:0;"><label>Hekim Ara</label><input id="doctorsNameFilter" type="text" placeholder="Hekim adı veya birim ara..." oninput="renderDoctorsDirectory()"/></div>
+    </div>
+    <div class="dept-doctors-grid" id="doctorsDirectoryGrid"></div>
+  </section>
+
+  <section id="view-doctorDetail" class="section-card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <button type="button" class="btn btn-light" onclick="switchView('doctors')">← Hekimlerimize Dön</button>
+      <a class="btn btn-cyan" id="docDetailBookBtn" onclick="goClinicDoctor(activeDoctorDetail?.clinicIndex||0, activeDoctorDetail?.name||'')">Randevu Al</a>
+    </div>
+    <div class="clinic-hero" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+        <div id="docDetailAvatar" style="width:86px;height:86px;border-radius:16px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:1.9rem;font-weight:800;">DR</div>
+        <div><h1 id="docDetailName" style="margin:0 0 4px;">Hekim</h1><p id="docDetailSummary" style="margin:0;opacity:.92;"></p></div>
+      </div>
+      <div style="font-size:.88rem;line-height:1.7;"><div><strong>Birim:</strong> <span id="docDetailDept">-</span></div><div><strong>Kıdem:</strong> <span id="docDetailSeniority">-</span></div><div><strong>E-Posta:</strong> <span id="docDetailEmail">-</span></div></div>
+    </div>
+    <div class="row-3">
+      <div class="panel"><h3 style="margin:0 0 8px;color:var(--navy);">Mezuniyet ve Uzmanlık</h3><p id="docDetailEdu" style="margin:0;color:var(--muted);line-height:1.6;">-</p></div>
+      <div class="panel"><h3 style="margin:0 0 8px;color:var(--navy);">Mesleki Deneyim</h3><ul id="docDetailExp" style="margin:0;padding-left:18px;color:var(--muted);line-height:1.65;"></ul></div>
+      <div class="panel"><h3 style="margin:0 0 8px;color:var(--navy);">İlgi Alanları</h3><ul id="docDetailInterests" style="margin:0;padding-left:18px;color:var(--muted);line-height:1.65;"></ul></div>
+    </div>
+  </section>
+
+  <section id="view-corporate" class="section-card hidden">
+    <h2 style="margin:0 0 14px;color:var(--navy);">Kurumsal</h2>
+    <div class="row-3" style="margin-bottom:14px;">
+      <div class="panel"><h3 style="margin:0 0 8px;color:var(--navy);">Vizyonumuz</h3><p style="margin:0;color:var(--muted);line-height:1.65;">Kanıta dayalı tıp, erişilebilir dijital randevu altyapısı ve hasta güvenliği odaklı yaklaşımıyla bölgesel sağlık standartlarını ileri taşımak.</p></div>
+      <div class="panel"><h3 style="margin:0 0 8px;color:var(--navy);">Misyonumuz</h3><p style="margin:0;color:var(--muted);line-height:1.65;">21 tıbbi birim ve 49 uzman hekim kadromuzla tanı, tedavi ve takip süreçlerini hızlı, şeffaf ve kesintisiz şekilde sunmak.</p></div>
+      <div class="panel"><h3 style="margin:0 0 8px;color:var(--navy);">İletişim Bilgileri</h3><ul style="margin:0;padding-left:18px;color:var(--muted);line-height:1.7;"><li>Çağrı Merkezi: 444 0 540</li><li>E-Posta: info@medeniyet.edu.tr</li><li>Adres: Cevizli Mah. Bağdat Cad. No: 120, Kartal / İstanbul</li></ul></div>
+    </div>
+    <div class="panel"><h3 style="margin:0 0 8px;color:var(--navy);">Kalite ve Hasta Hakları</h3><p style="margin:0;color:var(--muted);line-height:1.65;">Tüm poliklinik ve servislerde KVKK uyumlu veri güvenliği, açık bilgilendirme, bekleme listesi takibi ve çok disiplinli konsültasyon süreçleri uygulanmaktadır.</p></div>
+  </section>
+
   <div id="view-eHekim" class="section-card hidden">
     <div><h2 style="margin:0;">E-Hekim · Haftalık Online Randevu</h2><small style="color:var(--muted);">E-Randevu saatleriyle ortak çakışma kontrolü aktif; dolu saatler için yedek sıraya girebilirsiniz</small></div>
     <div class="row-2" style="margin-top:14px;">
@@ -268,12 +306,8 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
       <div><h2 style="margin:0;">E-Sonuç · Tıbbi Sonuç ve Belgeler</h2><small id="eSonucSub" style="color:var(--muted);">Tahlil, görüntüleme ve muayene raporlarınızı belge olarak görüntüleyebilir ve indirebilirsiniz.</small></div>
       <span class="badge-pill" id="eSonucRoleInfo">Salt Okunur Erişim</span>
     </div>
-
     <div id="resultEditorCard" class="panel hidden" style="margin-bottom:16px;background:#f8fcfd;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <h3 style="margin:0;color:var(--navy);">Yeni Sonuç / Belge Dökümanı Ekle</h3>
-        <span class="badge-green" id="resultAuthHint">Yetkili Giriş</span>
-      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h3 style="margin:0;color:var(--navy);">Yeni Sonuç / Belge Dökümanı Ekle</h3><span class="badge-green" id="resultAuthHint">Yetkili Giriş</span></div>
       <div class="row-3">
         <div class="field"><label>Tıbbi Birim *</label><select id="resClinicSelect"></select></div>
         <div class="field"><label>Hasta TC Kimlik No *</label><input id="resPatientTc" maxlength="11" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="11 haneli TC"/></div>
@@ -287,23 +321,14 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
       <div class="field"><label>Hekim Değerlendirmesi / Rapor İçeriği *</label><textarea id="resSummary" placeholder="Bulgular, sonuç değerleri ve hekim önerilerini yazınız..."></textarea></div>
       <div class="row-2" style="align-items:center;">
         <div class="field" style="margin-bottom:0;"><label>Belge / Döküman Dosyası Ekle (Opsiyonel · PDF, JPG, PNG, TXT · Maks 1.5 MB)</label><input type="file" id="resFileInput" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx"/></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-emerald" onclick="submitMedicalResult()">Sonucu & Belgeyi Yayınla</button>
-        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-emerald" onclick="submitMedicalResult()">Sonucu & Belgeyi Yayınla</button></div>
       </div>
     </div>
-
     <div class="row-2" style="margin-bottom:10px;">
       <div class="field" style="margin-bottom:0;"><label>Birim Filtresi</label><select id="resFilterClinic" onchange="renderResultsAll()"><option value="">Tüm Birimler</option></select></div>
       <div class="field" style="margin-bottom:0;"><label>Sonuç Ara (Başlık, Birim, TC veya Ad)</label><input id="resFilterSearch" placeholder="Aramak istediğiniz kelime veya TC..." oninput="renderResultsAll()"/></div>
     </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Belge No</th><th>Tarih</th><th>Birim</th><th>Başlık / Kategori</th><th>Hasta</th><th>Düzenleyen</th><th>Belge & İşlem</th></tr></thead>
-        <tbody id="eSonucBody"></tbody>
-      </table>
-    </div>
+    <div class="table-wrap"><table><thead><tr><th>Belge No</th><th>Tarih</th><th>Birim</th><th>Başlık / Kategori</th><th>Hasta</th><th>Düzenleyen</th><th>Belge & İşlem</th></tr></thead><tbody id="eSonucBody"></tbody></table></div>
   </div>
 
   <div id="view-wizard" class="hidden">
@@ -336,33 +361,23 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
     </div>
     <div id="patientTabAppointments">
       <div class="hist-bar">
-        <span class="hist-label">Randevu iptal edildiğinde bekleme listesindeki ilk hasta boşalan saate otomatik çağrılır</span>
+        <span class="hist-label">E-Randevu ve E-Hekim randevularınız birlikte listelenir; iptal edildiğinde bekleme listesindeki ilk hasta boşalan saate otomatik çağrılır</span>
         <div class="hist-actions">
           <button type="button" class="hist-btn" id="undoBtn" onclick="undoLast()" disabled title="Son işlemi geri al">↶ Geri Al</button>
           <button type="button" class="hist-btn" id="redoBtn" onclick="redoLast()" disabled title="Geri alınan işlemi yinele">↷ Yinele</button>
-          <button type="button" class="hist-btn" onclick="exportAppointmentsCSV()">⬇ CSV İndir</button>
-          <button type="button" class="hist-btn" onclick="exportAllJSON()">⬇ JSON İndir</button>
-          <button type="button" class="hist-btn hidden" id="csvImportBtn" onclick="msById('csvImportInput').click()">⬆ CSV Yükle</button>
-          <input type="file" id="csvImportInput" accept=".csv,text/csv" class="hidden" onchange="importAppointmentsCSV(this.files[0]);this.value='';"/>
         </div>
       </div>
-      <div class="table-wrap"><table><thead><tr><th>No</th><th>Hasta</th><th>TC</th><th>Birim</th><th>Doktor</th><th>Tarih</th><th>Saat</th><th>İşlem</th></tr></thead><tbody id="appointmentsBody"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>No</th><th>Hasta</th><th>TC</th><th>Birim</th><th>Doktor</th><th>Tarih</th><th>Saat</th><th>Tür / Durum</th><th>İşlem</th></tr></thead><tbody id="appointmentsBody"></tbody></table></div>
     </div>
     <div id="patientTabResults" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-        <div class="field" style="flex:1;min-width:240px;max-width:440px;margin-bottom:0;">
-          <label>Sonuç / Belge Ara</label>
-          <input id="patientResultsSearch" placeholder="Başlık, birim veya TC ile arayın..." oninput="renderResultsAll()"/>
-        </div>
+        <div class="field" style="flex:1;min-width:240px;max-width:440px;margin-bottom:0;"><label>Sonuç / Belge Ara</label><input id="patientResultsSearch" placeholder="Başlık, birim veya TC ile arayın..." oninput="renderResultsAll()"/></div>
         <button type="button" class="btn btn-emerald hidden" id="patientAddResultBtn" onclick="switchView('eSonuc')">+ Sonuç / Belge Ekle (E-Sonuç)</button>
       </div>
       <div class="table-wrap"><table><thead><tr><th>Belge No</th><th>Tarih</th><th>Birim</th><th>Başlık / Kategori</th><th>Hasta</th><th>Düzenleyen</th><th>Belge & İşlem</th></tr></thead><tbody id="patientResultsBody"></tbody></table></div>
     </div>
     <div id="patientTabPatients" class="hidden">
-      <div class="field" style="max-width:420px;">
-        <label>Hasta Adı Ara</label>
-        <input id="patientTrieInput" placeholder="Ad veya soyad ile arayın..." oninput="refreshPatients(this.value)"/>
-      </div>
+      <div class="field" style="max-width:420px;"><label>Hasta Adı Ara</label><input id="patientTrieInput" placeholder="Ad veya soyad ile arayın..." oninput="refreshPatients(this.value)"/></div>
       <div class="table-wrap"><table><thead><tr><th>TC</th><th>Ad Soyad</th><th>Yaş</th><th>İşlem</th></tr></thead><tbody id="patientsBody"></tbody></table></div>
     </div>
   </section>
@@ -370,10 +385,7 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
   <section id="view-queue" class="section-card hidden">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
       <div><h2 style="margin:0;">Bekleme Listesi (Yedek Randevu Kuyruğu)</h2><small style="color:var(--muted);">Dolu saatler için yedek sıraya giren hastalar sırayla takip edilir; randevu iptalinde ilk hasta otomatik çağrılır</small></div>
-      <div class="tabs" style="margin:0;">
-        <button type="button" class="btn btn-cyan" id="qTabFifo" onclick="setQueueMode('fifo')">Yedek Randevu Sırası</button>
-        <button type="button" class="btn btn-light" id="qTabPq" onclick="setQueueMode('pq')">Öncelikli Bekleme / Triyaj</button>
-      </div>
+      <div class="tabs" style="margin:0;"><button type="button" class="btn btn-cyan" id="qTabFifo" onclick="setQueueMode('fifo')">Yedek Randevu Sırası</button><button type="button" class="btn btn-light" id="qTabPq" onclick="setQueueMode('pq')">Öncelikli Bekleme / Triyaj</button></div>
     </div>
     <div id="queuePaneFifo">
       <div class="row-3">
@@ -381,10 +393,7 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
         <div class="field"><label>Ad Soyad</label><input id="qName"/></div>
         <div class="field"><label>Talep Edilen Birim / Saat</label><input id="qClinic" value="Kardiyoloji · Yedek"/></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-navy" onclick="enqueueWaiting()">Bekleme Listesine Ekle</button>
-        <button class="btn btn-cyan" onclick="dequeueWaiting()">Sıradakini Çağır</button>
-      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-navy" onclick="enqueueWaiting()">Bekleme Listesine Ekle</button></div>
       <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>Sıra</th><th>TC</th><th>Ad Soyad</th><th>Talep Edilen Birim / Slot</th></tr></thead><tbody id="queueBody"></tbody></table></div>
     </div>
     <div id="queuePanePq" class="hidden">
@@ -394,10 +403,7 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
         <div class="field"><label>Birim</label><input id="pqClinic" value="Acil Triyaj"/></div>
         <div class="field"><label>Öncelik Seviyesi</label><select id="pqPriority"><option value="1">1 - Kırmızı (Kritik)</option><option value="2">2 - Turuncu (Çok Acil)</option><option value="3" selected>3 - Sarı (Acil)</option><option value="4">4 - Yeşil (Standart)</option><option value="5">5 - Mavi (Kontrol)</option></select></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-navy" onclick="enqueuePriority()">Öncelikli Listeye Ekle</button>
-        <button class="btn btn-cyan" onclick="dequeuePriority()">En Öncelikli Hastayı Çağır</button>
-      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-navy" onclick="enqueuePriority()">Öncelikli Listeye Ekle</button></div>
       <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>Öncelik Sırası</th><th>Durum</th><th>TC</th><th>Ad Soyad</th><th>Birim</th></tr></thead><tbody id="pqBody"></tbody></table></div>
     </div>
   </section>
@@ -413,18 +419,8 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
       <div class="field"><label>Rota Tercihi</label><select id="routeAlgoSelect" onchange="calculateRoute()"><option value="dijkstra">En Kısa Mesafe (m)</option><option value="bfs">En Az Koridor Geçişi</option></select></div>
     </div>
     <div class="route-grid">
-      <div>
-        <div class="panel" id="routeResult"></div>
-        <div class="route-steps" id="routeStepsList"></div>
-        <div class="panel" style="margin-top:10px;">
-          <div style="font-size:.82rem;font-weight:800;color:var(--navy);margin-bottom:6px;">Kapalı Koridor Durumu <small style="font-weight:600;color:var(--muted);">(Tıklayarak kapat/aç)</small></div>
-          <div class="floor-chips" id="blockedEdgesList"></div>
-        </div>
-      </div>
-      <div class="graph-frame">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Kampüs Haritası <small style="font-weight:600;color:var(--muted);">(Çizgiye tıklayıp koridor kapat)</small></strong><span class="badge-pill" id="routeDistanceBadge">0 m</span></div>
-        <svg id="routeGraphSvg" viewBox="0 0 640 330"></svg>
-      </div>
+      <div><div class="panel" id="routeResult"></div><div class="route-steps" id="routeStepsList"></div><div class="panel" style="margin-top:10px;"><div style="font-size:.82rem;font-weight:800;color:var(--navy);margin-bottom:6px;">Kapalı Koridor Durumu <small style="font-weight:600;color:var(--muted);">(Tıklayarak kapat/aç)</small></div><div class="floor-chips" id="blockedEdgesList"></div></div></div>
+      <div class="graph-frame"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Kampüs Haritası <small style="font-weight:600;color:var(--muted);">(Çizgiye tıklayıp koridor kapat)</small></strong><span class="badge-pill" id="routeDistanceBadge">0 m</span></div><svg id="routeGraphSvg" viewBox="0 0 640 330"></svg></div>
     </div>
     <div class="panel" style="margin-top:14px;"><div class="floor-chips" id="blockFloorSummary"></div><div class="table-wrap" style="margin-top:10px;"><table><thead><tr><th>Bölüm</th><th>Blok</th><th>Kat</th><th>Not</th></tr></thead><tbody id="blockDirectoryBody"></tbody></table></div></div>
   </section>
@@ -432,45 +428,14 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
   <section id="view-dsLab" class="section-card hidden">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
       <div><h2 style="margin:0;">Sistem Performans & Algoritma Analizi</h2><small style="color:var(--muted);">Yalnızca yöneticiye özel C / WebAssembly veri yapısı ölçümleri ve karmaşıklık tablosu</small></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <select id="benchSizeSelect" style="padding:8px 10px;border-radius:9px;border:1.5px solid var(--border);font-weight:700;color:var(--navy);"><option value="250">N = 250</option><option value="500" selected>N = 500</option><option value="1000">N = 1000</option><option value="2000">N = 2000</option></select>
-        <button type="button" class="btn btn-cyan" onclick="runDsBenchmarks()">Performans Ölç</button>
-        <button type="button" class="btn btn-navy" onclick="runDsEdgeTests()">Kenar Testleri</button>
-      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><select id="benchSizeSelect" style="padding:8px 10px;border-radius:9px;border:1.5px solid var(--border);font-weight:700;color:var(--navy);"><option value="250">N = 250</option><option value="500" selected>N = 500</option><option value="1000">N = 1000</option><option value="2000">N = 2000</option></select><button type="button" class="btn btn-cyan" onclick="runDsBenchmarks()">Performans Ölç</button><button type="button" class="btn btn-navy" onclick="runDsEdgeTests()">Kenar Testleri</button></div>
     </div>
     <div class="ds-grid" id="dsStatsGrid"></div>
     <div class="row-2" style="margin-bottom:16px;">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Kenar Durum (Edge-Case) Testleri</strong><span class="badge-pill" id="edgeTestSummary">Hazır</span></div>
-        <div id="edgeTestList" style="display:flex;flex-direction:column;gap:6px;font-size:.86rem;color:var(--muted);">Testleri çalıştırmak için "Kenar Testleri" butonuna basın.</div>
-      </div>
-      <div class="panel">
-        <strong>Canlı C / WASM Benchmark Ölçümleri</strong>
-        <div class="table-wrap" style="margin-top:8px;">
-          <table style="min-width:340px;"><thead><tr><th>Operasyon / Algoritma</th><th>Süre (ms)</th></tr></thead><tbody id="benchResultBody"><tr><td colspan="2" style="color:var(--muted);">Ölçüm için "Performans Ölç" butonuna basın.</td></tr></tbody></table>
-        </div>
-      </div>
+      <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Kenar Durum (Edge-Case) Testleri</strong><span class="badge-pill" id="edgeTestSummary">Hazır</span></div><div id="edgeTestList" style="display:flex;flex-direction:column;gap:6px;font-size:.86rem;color:var(--muted);">Testleri çalıştırmak için "Kenar Testleri" butonuna basın.</div></div>
+      <div class="panel"><strong>Canlı C / WASM Benchmark Ölçümleri</strong><div class="table-wrap" style="margin-top:8px;"><table style="min-width:340px;"><thead><tr><th>Operasyon / Algoritma</th><th>Süre (ms)</th></tr></thead><tbody id="benchResultBody"><tr><td colspan="2" style="color:var(--muted);">Ölçüm için "Performans Ölç" butonuna basın.</td></tr></tbody></table></div></div>
     </div>
-    <div class="panel">
-      <strong>Zaman ve Uzay Karmaşıklığı (Big-O) Analiz Tablosu</strong>
-      <div class="table-wrap" style="margin-top:8px;">
-        <table>
-          <thead><tr><th>Veri Yapısı / Algoritma</th><th>Operasyon</th><th>Ortalama Zaman</th><th>En Kötü Zaman</th><th>Ek Uzay</th><th>Sistemdeki Kullanımı</th></tr></thead>
-          <tbody>
-            <tr><td><strong>AVL Ağacı</strong></td><td>Insert / Search / Delete</td><td>O(log n)</td><td>O(log n)</td><td>O(n)</td><td>Hasta kayıtları (TC kimlik ID indeksleme)</td></tr>
-            <tr><td><strong>Trie (Önek Ağacı)</strong></td><td>Insert / Prefix Search</td><td>O(L)</td><td>O(L + k)</td><td>O(Σ · N · L)</td><td>Türkçe destekli hasta, doktor ve klinik önek araması</td></tr>
-            <tr><td><strong>QuickSort</strong></td><td>Sıralama</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n)</td><td>Bölüm doktorlarını kıdeme göre azalan sıralama</td></tr>
-            <tr><td><strong>MergeSort</strong></td><td>Sıralama</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Randevu listesi (appId) ve slot ikili arama ön sıralaması</td></tr>
-            <tr><td><strong>Binary Search</strong></td><td>Arama</td><td>O(log n)</td><td>O(log n)</td><td>O(1)</td><td>Doktor + tarih + saat çakışma kontrolü</td></tr>
-            <tr><td><strong>Stack (Yığın)</strong></td><td>Push / Pop</td><td>O(1)</td><td>O(1)</td><td>O(n)</td><td>Randevu ekleme/iptal işlemleri için Undo / Redo</td></tr>
-            <tr><td><strong>Circular Queue</strong></td><td>Enqueue / Dequeue</td><td>O(1)</td><td>O(1)</td><td>O(n)</td><td>Dolu saatler için yedek randevu bekleme listesi (FIFO)</td></tr>
-            <tr><td><strong>Min-Heap (PQ)</strong></td><td>Push / Extract-Min</td><td>O(log n)</td><td>O(log n)</td><td>O(n)</td><td>Öncelikli bekleme / acil triyaj hasta çağırma sırası</td></tr>
-            <tr><td><strong>Dijkstra</strong></td><td>En Kısa Yol</td><td>O(V²)</td><td>O(V²)</td><td>O(V)</td><td>Hastane içi mesafe (metre) bazlı en kısa rota</td></tr>
-            <tr><td><strong>BFS (Kuyruklu)</strong></td><td>En Az Geçiş</td><td>O(V + E)</td><td>O(V + E)</td><td>O(V)</td><td>Hastane içi en az koridor/blok aktarmalı rota</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <div class="panel"><strong>Zaman ve Uzay Karmaşıklığı (Big-O) Analiz Tablosu</strong><div class="table-wrap" style="margin-top:8px;"><table><thead><tr><th>Veri Yapısı / Algoritma</th><th>Operasyon</th><th>Ortalama Zaman</th><th>En Kötü Zaman</th><th>Ek Uzay</th><th>Sistemdeki Kullanımı</th></tr></thead><tbody><tr><td><strong>AVL Ağacı</strong></td><td>Insert / Search / Delete</td><td>O(log n)</td><td>O(log n)</td><td>O(n)</td><td>Hasta kayıtları (TC kimlik ID indeksleme)</td></tr><tr><td><strong>Trie (Önek Ağacı)</strong></td><td>Insert / Prefix Search</td><td>O(L)</td><td>O(L + k)</td><td>O(Σ · N · L)</td><td>Türkçe destekli hasta, doktor ve klinik önek araması</td></tr><tr><td><strong>QuickSort</strong></td><td>Sıralama</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n)</td><td>Bölüm doktorlarını kıdeme göre azalan sıralama</td></tr><tr><td><strong>MergeSort</strong></td><td>Sıralama</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>Randevu listesi (appId) ve slot ikili arama ön sıralaması</td></tr><tr><td><strong>Binary Search</strong></td><td>Arama</td><td>O(log n)</td><td>O(log n)</td><td>O(1)</td><td>Doktor + tarih + saat çakışma kontrolü</td></tr><tr><td><strong>Stack (Yığın)</strong></td><td>Push / Pop</td><td>O(1)</td><td>O(1)</td><td>O(n)</td><td>Randevu ekleme/iptal işlemleri için Undo / Redo</td></tr><tr><td><strong>Circular Queue</strong></td><td>Enqueue / Dequeue</td><td>O(1)</td><td>O(1)</td><td>O(n)</td><td>Dolu saatler için yedek randevu bekleme listesi (FIFO)</td></tr><tr><td><strong>Min-Heap (PQ)</strong></td><td>Push / Extract-Min</td><td>O(log n)</td><td>O(log n)</td><td>O(n)</td><td>Öncelikli bekleme / acil triyaj hasta çağırma sırası</td></tr><tr><td><strong>Dijkstra</strong></td><td>En Kısa Yol</td><td>O(V²)</td><td>O(V²)</td><td>O(V)</td><td>Hastane içi mesafe (metre) bazlı en kısa rota</td></tr><tr><td><strong>BFS (Kuyruklu)</strong></td><td>En Az Geçiş</td><td>O(V + E)</td><td>O(V + E)</td><td>O(V)</td><td>Hastane içi en az koridor/blok aktarmalı rota</td></tr></tbody></table></div></div>
   </section>
 
   <section id="view-doctorPanel" class="section-card hidden">
@@ -485,52 +450,120 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
     <div class="table-wrap"><table><thead><tr><th>No</th><th>Tarih</th><th>Saat</th><th>Hasta</th><th>TC</th><th>İşlem</th></tr></thead><tbody id="doctorOnlineBody"></tbody></table></div>
     <h3 style="margin:18px 0 8px;color:var(--navy);">Poliklinik (E-Randevu) Randevularım</h3>
     <div class="table-wrap"><table><thead><tr><th>No</th><th>Tarih</th><th>Saat</th><th>Hasta</th><th>TC</th><th>Birim</th></tr></thead><tbody id="doctorPolyBody"></tbody></table></div>
+
+    <div class="panel" style="margin-top:16px;background:#f8fcfd;">
+      <h3 style="margin:0 0 10px;color:var(--navy);">Çalışma Saatlerim (Sabah / Öğleden Sonra)</h3>
+      <div class="row-2">
+        <div class="field"><label>Sabah Saatleri (HH:MM, virgülle)</label><input id="docMorningSlotsInput" placeholder="08:30, 09:00, 09:30, 10:00"/></div>
+        <div class="field"><label>Öğleden Sonra Saatleri (HH:MM, virgülle)</label><input id="docAfternoonSlotsInput" placeholder="13:30, 14:00, 14:30, 15:00"/></div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:.86rem;">
+        <label><input type="checkbox" id="docOff-Pazartesi"/> Pazartesi Kapalı</label>
+        <label><input type="checkbox" id="docOff-Salı"/> Salı Kapalı</label>
+        <label><input type="checkbox" id="docOff-Çarşamba"/> Çarşamba Kapalı</label>
+        <label><input type="checkbox" id="docOff-Perşembe"/> Perşembe Kapalı</label>
+        <label><input type="checkbox" id="docOff-Cuma"/> Cuma Kapalı</label>
+        <label><input type="checkbox" id="docOff-Cumartesi"/> Cumartesi Kapalı</label>
+      </div>
+      <button type="button" class="btn btn-cyan" onclick="saveOwnDoctorSchedule()">Takvimimi Kaydet</button>
+    </div>
   </section>
 
   <section id="view-adminPanel" class="section-card hidden">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-      <h2 style="margin:0;">Yönetici Paneli</h2>
+      <h2 style="margin:0;">Yönetici Paneli · Doktor Hesap ve Şifre Yönetimi</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-emerald" onclick="switchView('eSonuc')">Sonuç / Belge Yönetimi</button>
         <button type="button" class="btn btn-cyan" onclick="switchView('queue')">Bekleme Listesi</button>
         <button type="button" class="btn btn-navy" onclick="switchView('dsLab')">Sistem Analizi</button>
       </div>
     </div>
-    <div class="row-3"><div class="field"><label>Doktor Adı</label><input id="newDocName"/></div><div class="field"><label>Birim</label><select id="newDocClinic"></select></div><div class="field"><label>E-posta</label><input id="newDocEmail"/></div></div>
-    <button class="btn btn-navy" onclick="addDoctorByAdmin()">+ Doktor Ekle</button>
-    <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>ID</th><th>Doktor</th><th>Birim</th><th>E-posta</th><th>İşlem</th></tr></thead><tbody id="adminDoctorsBody"></tbody></table></div>
+    <div class="info-banner">
+      <strong>Başlangıç Doktor Hesapları:</strong>
+      Prof. Dr. Mehmet Eren (<code>m.eren@medeniyet.edu.tr</code> / <code>Meren#2026!</code>) ·
+      Prof. Dr. Fatma Karahan (<code>f.karahan@medeniyet.edu.tr</code> / <code>Fkarahan#2026!</code>) ·
+      Uzm. Dr. Ali Vural (<code>a.vural@medeniyet.edu.tr</code> / <code>Avural#2026!</code>) ·
+      Op. Dr. Hakan Demir (<code>h.demir@medeniyet.edu.tr</code> / <code>Hdemir#2026!</code>) ·
+      Doç. Dr. Deniz Arslan (<code>d.arslan@medeniyet.edu.tr</code> / <code>Darslan#2026!</code>)
+    </div>
+    <div class="row-4">
+      <div class="field"><label>Doktor Adı</label><input id="newDocName" placeholder="Örn: Uzm. Dr. Ayşe Kaya"/></div>
+      <div class="field"><label>Birim</label><select id="newDocClinic"></select></div>
+      <div class="field"><label>E-posta</label><input id="newDocEmail" placeholder="a.kaya@medeniyet.edu.tr"/></div>
+      <div class="field"><label>Şifre</label><input type="password" id="newDocPass" placeholder="Boşsa otomatik üretilir"/></div>
+    </div>
+    <button class="btn btn-navy" onclick="addDoctorByAdmin()">+ Doktor Hesabı Ekle</button>
+    <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>ID</th><th>Doktor</th><th>Birim</th><th>E-posta</th><th>Yeni Şifre</th><th>İşlem</th></tr></thead><tbody id="adminDoctorsBody"></tbody></table></div>
+
+    <div class="panel" style="margin-top:16px;background:#f8fcfd;">
+      <h3 style="margin:0 0 10px;color:var(--navy);">Doktor Çalışma Takvimleri (Yönetici)</h3>
+      <div class="field"><label>Doktor Seçin</label><select id="adminSchedDocSelect" onchange="loadAdminScheduleEditor()"></select></div>
+      <div class="row-2">
+        <div class="field"><label>Sabah Saatleri (HH:MM, virgülle)</label><input id="adminMorningSlotsInput"/></div>
+        <div class="field"><label>Öğleden Sonra Saatleri (HH:MM, virgülle)</label><input id="adminAfternoonSlotsInput"/></div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:.86rem;">
+        <label><input type="checkbox" id="adminOff-Pazartesi"/> Pazartesi Kapalı</label>
+        <label><input type="checkbox" id="adminOff-Salı"/> Salı Kapalı</label>
+        <label><input type="checkbox" id="adminOff-Çarşamba"/> Çarşamba Kapalı</label>
+        <label><input type="checkbox" id="adminOff-Perşembe"/> Perşembe Kapalı</label>
+        <label><input type="checkbox" id="adminOff-Cuma"/> Cuma Kapalı</label>
+        <label><input type="checkbox" id="adminOff-Cumartesi"/> Cumartesi Kapalı</label>
+      </div>
+      <button type="button" class="btn btn-navy" onclick="saveAdminDoctorSchedule()">Doktor Takvimini Kaydet</button>
+    </div>
   </section>
 </main>
 
-<!-- Giris Modal -->
-<div class="modal-backdrop hidden" id="authModal" onclick="if(event.target===this)closeAuthModal()">
+<div class="modal-backdrop hidden" id="authModal" onclick="if(event.target===this)closeAuthModal(true)">
   <div class="modal-card">
-    <div class="modal-head"><h3 style="margin:0;color:var(--navy);">Medeniyet Sağlık Portalı</h3><button type="button" class="btn btn-light" onclick="closeAuthModal()">✕</button></div>
+    <div class="modal-head">
+      <h3 style="margin:0;color:var(--navy);">Medeniyet Sağlık Portalı</h3>
+      <button type="button" class="btn btn-light" onclick="closeAuthModal(true)">✕</button>
+    </div>
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="authTab-login" onclick="setAuthTab('login')">Hasta Girişi</button>
       <button type="button" class="auth-tab" id="authTab-register" onclick="setAuthTab('register')">Hesap Oluştur</button>
-      <button type="button" class="auth-tab" id="authTab-doctor" onclick="setAuthTab('doctor')">Doktor Girişi</button>
+      <button type="button" class="auth-tab" id="authTab-admin" onclick="setAuthTab('admin')">Yönetici Girişi</button>
     </div>
-    <form id="authPane-login" onsubmit="event.preventDefault();submitLogin('any');">
-      <div class="field"><label>E-posta</label><input id="authEmail" required/></div>
+    <form id="authPane-login" onsubmit="event.preventDefault();submitLogin('user');">
+      <div class="field"><label>Hasta E-posta</label><input id="authEmail" type="email" required/></div>
       <div class="field"><label>Şifre</label><input type="password" id="authPassword" required/></div>
-      <button type="submit" class="btn btn-navy" style="width:100%;">Giriş Yap</button>
+      <button type="submit" class="btn btn-cyan" style="width:100%;">Hasta Girişi Yap</button>
     </form>
     <form id="authPane-register" class="hidden" onsubmit="event.preventDefault();submitRegister();">
       <div class="field"><label>Ad Soyad</label><input id="regName" required/></div>
-      <div class="field"><label>E-posta</label><input id="regEmail" required/></div>
-      <div class="field"><label>Şifre</label><input type="password" id="regPassword" required/></div>
-      <button type="submit" class="btn btn-cyan" style="width:100%;">Hesap Oluştur</button>
+      <div class="field"><label>E-posta</label><input id="regEmail" type="email" required/></div>
+      <div class="field"><label>Şifre</label><input type="password" id="regPassword" minlength="6" required/></div>
+      <button type="submit" class="btn btn-navy" style="width:100%;">Hasta Hesabı Oluştur</button>
     </form>
-    <form id="authPane-doctor" class="hidden" onsubmit="event.preventDefault();submitLogin('doctor');">
-      <div class="field"><label>Doktor E-posta</label><input id="docAuthEmail" required/></div>
+    <form id="authPane-admin" class="hidden" onsubmit="event.preventDefault();submitLogin('admin');">
+      <div class="field"><label>Yönetici (Admin) E-posta</label><input id="adminAuthEmail" type="email" required/></div>
+      <div class="field"><label>Şifre</label><input type="password" id="adminAuthPassword" required/></div>
+      <button type="submit" class="btn btn-navy" style="width:100%;">Yönetici Girişi Yap</button>
+    </form>
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <small style="color:var(--muted);">Hekim kadrosu için ayrı kapı:</small>
+      <button type="button" class="btn btn-indigo" id="doctorAuthOpenBtn" onclick="openDoctorAuthModal()">Doktor Girişi →</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="doctorAuthModal" onclick="if(event.target===this)closeDoctorAuthModal(true)">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 style="margin:0;color:var(--navy);">Doktor Girişi</h3>
+      <button type="button" class="btn btn-light" onclick="closeDoctorAuthModal(true)">✕</button>
+    </div>
+    <div class="info-banner">Bu ekran yalnızca yetkili hekim hesapları içindir. Hasta ve yönetici hesapları kabul edilmez.</div>
+    <form id="doctorAuthForm" onsubmit="event.preventDefault();submitDoctorLogin();">
+      <div class="field"><label>Doktor E-posta</label><input id="docAuthEmail" type="email" required/></div>
       <div class="field"><label>Şifre</label><input type="password" id="docAuthPassword" required/></div>
       <button type="submit" class="btn btn-indigo" style="width:100%;">Doktor Paneli Girişi</button>
     </form>
   </div>
 </div>
 
-<!-- Yedek Bekleme Sirasi Modal -->
 <div class="modal-backdrop hidden" id="waitlistModal" onclick="if(event.target===this)closeWaitlistModal()">
   <div class="modal-card">
     <div class="modal-head"><h3 style="margin:0;color:var(--navy);">Yedek Bekleme Sırasına Gir</h3><button type="button" class="btn btn-light" onclick="closeWaitlistModal()">✕</button></div>
@@ -546,7 +579,6 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
   </div>
 </div>
 
-<!-- Belge / Sonuc Onizleme Modal -->
 <div class="modal-backdrop hidden" id="docPreviewModal" onclick="if(event.target===this)closeDocPreview()">
   <div class="modal-card modal-card-lg">
     <div class="modal-head">
@@ -576,10 +608,13 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
 <script src="ortak-veri.js"></script>
 <script>
   var Module = {
-    locateFile: function (p) { return p + "?v=6"; },
+    locateFile: function (p) { return p + "?v=7"; },
     onRuntimeInitialized: function () {
       try {
-        Module.ccall("wasm_init", null, [], []);
+        if (typeof Module.ccall === "function") {
+          try { Module.ccall("c_core_init", null, [], []); } catch (e) {}
+          try { Module.ccall("wasm_init", null, [], []); } catch (e) {}
+        }
         window.wasmReady = true;
       } catch (e) { window.wasmReady = false; }
       document.dispatchEvent(new Event("wasm-ready"));

@@ -10,6 +10,7 @@
 #define MAX_CLINICS 21
 #define MAX_DOCTORS 120
 #define MAX_DOC_AUTH 150
+#define MAX_DOC_SLOTS 32
 #define PBKDF2_ITER 120000
 #define MAX_NODES 7
 #define INF 1000000000
@@ -128,6 +129,16 @@ typedef struct DocAuth {
     char hash[65];
 } DocAuth;
 
+typedef struct DocSchedule {
+    int docId;
+    int seeded;
+    int morningSlots[MAX_DOC_SLOTS];
+    int morningCount;
+    int afternoonSlots[MAX_DOC_SLOTS];
+    int afternoonCount;
+    int offDays[7]; /* 0:Pazar .. 6:Cumartesi */
+} DocSchedule;
+
 /* ===================== Global Durum ===================== */
 
 Patient *patientRoot = NULL;
@@ -157,6 +168,9 @@ AdminAccount adminAcc = {0, "", "", ""};
 
 DocAuth docAuths[MAX_DOC_AUTH];
 int docAuthCount = 0;
+
+static DocSchedule docSchedules[MAX_DOCTORS];
+static int docScheduleCount = 0;
 
 const char *clinics[MAX_CLINICS] = {
     "Ağız ve Diş Hastalıkları",
@@ -306,14 +320,14 @@ static void normalizeTurkishAscii(const char *src, char *dst, size_t cap) {
             unsigned char c2 = (unsigned char)src[i + 1];
             char mapped = 0;
             if (c == 0xC3) {
-                if (c2 == 0x87 || c2 == 0xA7) mapped = 'c';      /* Ç ç */
-                else if (c2 == 0x96 || c2 == 0xB6) mapped = 'o'; /* Ö ö */
-                else if (c2 == 0x9C || c2 == 0xBC) mapped = 'u'; /* Ü ü */
+                if (c2 == 0x87 || c2 == 0xA7) mapped = 'c';
+                else if (c2 == 0x96 || c2 == 0xB6) mapped = 'o';
+                else if (c2 == 0x9C || c2 == 0xBC) mapped = 'u';
             } else if (c == 0xC4) {
-                if (c2 == 0x9E || c2 == 0x9F) mapped = 'g';      /* Ğ ğ */
-                else if (c2 == 0xB0 || c2 == 0xB1) mapped = 'i'; /* İ ı */
+                if (c2 == 0x9E || c2 == 0x9F) mapped = 'g';
+                else if (c2 == 0xB0 || c2 == 0xB1) mapped = 'i';
             } else if (c == 0xC5) {
-                if (c2 == 0x9E || c2 == 0x9F) mapped = 's';      /* Ş ş */
+                if (c2 == 0x9E || c2 == 0x9F) mapped = 's';
             }
             if (mapped) dst[o++] = mapped;
             i += 2;
@@ -592,8 +606,7 @@ static int heapPop(MinHeap *h, QueueItem *out) {
 /* ===================== Trie (Hasta On-Ek Arama, Turkce Destekli) ===================== */
 
 TrieNode* createTrieNode() {
-    TrieNode *n = (TrieNode*)calloc(1, sizeof(TrieNode));
-    return n;
+    return (TrieNode*)calloc(1, sizeof(TrieNode));
 }
 
 static void trieAddId(TrieNode *node, int patientId) {
@@ -625,9 +638,7 @@ void trieInsert(TrieNode *root, const char *name, int patientId) {
     if (!root || !name) return;
     char norm[128];
     normalizeTurkishAscii(name, norm, sizeof norm);
-    /* Tam ad ile ekle */
     trieInsertWord(root, norm, patientId);
-    /* Soyad/ikinci kelime ile de onek aramasi yapilabilsin */
     for (int i = 0; norm[i] != '\0'; i++) {
         if (norm[i] == ' ' && norm[i + 1] != '\0' && norm[i + 1] != ' ') {
             trieInsertWord(root, norm + i + 1, patientId);
@@ -750,7 +761,6 @@ static void catalogInsertAllWords(CatalogTrieNode *root, const char *text, int k
     if (!root || !text) return;
     char norm[160];
     normalizeTurkishAscii(text, norm, sizeof norm);
-    /* Bastaki bosluklari atla */
     int start = 0;
     while (norm[start] == ' ') start++;
     if (norm[start] != '\0') catalogInsertWord(root, norm + start, kind, refId);
@@ -1422,6 +1432,7 @@ void wasm_init() {
     initStack(&redoStack);
     initQueue(&waitingQueue);
     initMinHeap(&triageHeap);
+    docScheduleCount = 0;
     memset(blockedEdge, 0, sizeof(blockedEdge));
     if (trieRoot != NULL) freeTrie(trieRoot);
     trieRoot = createTrieNode();
@@ -1608,7 +1619,6 @@ int wasm_add_appointment(int appId, int patientId, const char *clinic, const cha
             return -3;
         }
     }
-    /* Cift yonlu kilit: E-Hekim tarafinda doluysa engelle */
     char iso[12];
     trToIso(date, iso);
     if (iso[0] && isOnlineSlotBooked(doctor, iso, timeSlot)) return -3;
@@ -1648,14 +1658,10 @@ int wasm_clear_history() {
 }
 
 EMSCRIPTEN_KEEPALIVE
-int wasm_can_undo() {
-    return undoStack.top >= 0 ? 1 : 0;
-}
+int wasm_can_undo() { return undoStack.top >= 0 ? 1 : 0; }
 
 EMSCRIPTEN_KEEPALIVE
-int wasm_can_redo() {
-    return redoStack.top >= 0 ? 1 : 0;
-}
+int wasm_can_redo() { return redoStack.top >= 0 ? 1 : 0; }
 
 EMSCRIPTEN_KEEPALIVE
 int wasm_undo() {
@@ -1829,7 +1835,6 @@ const char* wasm_pq_dequeue() {
 
 EMSCRIPTEN_KEEPALIVE
 const char* wasm_pq_get() {
-    /* Min-Heap kopyasi uzerinden HeapSort duzeninde oncelikli sira doner */
     static MinHeap copy;
     copy = triageHeap;
     int off = 0;
@@ -1921,12 +1926,10 @@ const char* wasm_shortest_path_dijkstra(int src, int dst) {
             }
         }
     }
-    int off = 0;
-    if (dist[dst] >= INF) {
-        return "{\"distance\":-1,\"path\":[]}";
-    }
+    if (dist[dst] >= INF) return "{\"distance\":-1,\"path\":[]}";
     int path[MAX_NODES], len = 0;
     for (int cur = dst; cur != -1 && len < MAX_NODES; cur = parent[cur]) path[len++] = cur;
+    int off = 0;
     off = japp(jsonBuffer, JSON_BUF_CAP, off, "{\"distance\":");
     off = jappInt(jsonBuffer, JSON_BUF_CAP, off, dist[dst]);
     off = japp(jsonBuffer, JSON_BUF_CAP, off, ",\"path\":[");
@@ -2048,40 +2051,21 @@ const char* wasm_import_csv(const char *csvText) {
             int appId = 0, patientId = 0, timeSlot = 0;
             const char *pName = NULL, *clinic = NULL, *doctor = NULL, *date = NULL;
             if (cCount >= 7) {
-                appId = atoi(cols[0]);
-                patientId = atoi(cols[1]);
-                pName = cols[2];
-                clinic = cols[3];
-                doctor = cols[4];
-                date = cols[5];
-                timeSlot = atoi(cols[6]);
+                appId = atoi(cols[0]); patientId = atoi(cols[1]); pName = cols[2];
+                clinic = cols[3]; doctor = cols[4]; date = cols[5]; timeSlot = atoi(cols[6]);
             } else if (cCount == 6) {
-                appId = atoi(cols[0]);
-                patientId = atoi(cols[1]);
-                clinic = cols[2];
-                doctor = cols[3];
-                date = cols[4];
-                timeSlot = atoi(cols[5]);
-            } else {
-                skipped++;
-                continue;
-            }
+                appId = atoi(cols[0]); patientId = atoi(cols[1]); clinic = cols[2];
+                doctor = cols[3]; date = cols[4]; timeSlot = atoi(cols[5]);
+            } else { skipped++; continue; }
 
-            if (appId <= 0 || patientId <= 0 || !clinic[0] || !doctor[0] || !date[0] || timeSlot <= 0) {
-                skipped++;
-                continue;
-            }
+            if (appId <= 0 || patientId <= 0 || !clinic[0] || !doctor[0] || !date[0] || timeSlot <= 0) { skipped++; continue; }
             if (searchAVL(patientRoot, patientId) == NULL) {
                 char fallbackName[64];
-                if (pName && pName[0]) {
-                    strncpy(fallbackName, pName, 63); fallbackName[63] = '\0';
-                } else {
-                    snprintf(fallbackName, sizeof fallbackName, "Hasta %d", patientId);
-                }
+                if (pName && pName[0]) { strncpy(fallbackName, pName, 63); fallbackName[63] = '\0'; }
+                else snprintf(fallbackName, sizeof fallbackName, "Hasta %d", patientId);
                 wasm_add_patient(patientId, fallbackName, 30);
             }
-            int res = wasm_add_appointment(appId, patientId, clinic, doctor, date, timeSlot);
-            if (res == 1) added++;
+            if (wasm_add_appointment(appId, patientId, clinic, doctor, date, timeSlot) == 1) added++;
             else skipped++;
         }
     }
@@ -2427,7 +2411,6 @@ const char* wasm_run_benchmarks(int n) {
     if (n > 2000) n = 2000;
     double scale = 1000.0 / (double)CLOCKS_PER_SEC;
 
-    /* 1. AVL Insert / Search / Delete (izole agac) */
     Patient *tmpRoot = NULL;
     clock_t t0 = clock();
     for (int i = 0; i < n; i++) {
@@ -2453,7 +2436,6 @@ const char* wasm_run_benchmarks(int n) {
     double avlDelMs = (double)(clock() - t0) * scale;
     freeAVL(tmpRoot);
 
-    /* 2. Trie Insert / Search (izole Trie) */
     TrieNode *tmpTrie = createTrieNode();
     char buf[32];
     t0 = clock();
@@ -2476,7 +2458,6 @@ const char* wasm_run_benchmarks(int n) {
     double trieSearchMs = (double)(clock() - t0) * scale;
     freeTrie(tmpTrie);
 
-    /* 3. QuickSort (Doctor), MergeSort & Binary Search */
     Doctor *dArr = (Doctor*)malloc(sizeof(Doctor) * (size_t)n);
     int *mArr = (int*)malloc(sizeof(int) * (size_t)n);
     int *mTmp = (int*)malloc(sizeof(int) * (size_t)n);
@@ -2504,7 +2485,6 @@ const char* wasm_run_benchmarks(int n) {
 
     free(dArr); free(mArr); free(mTmp);
 
-    /* 4. Stack / Queue / Min-Heap */
     static Stack bStack;
     static Queue bQueue;
     static MinHeap bHeap;
@@ -2534,7 +2514,6 @@ const char* wasm_run_benchmarks(int n) {
     for (int i = 0; i < cap; i++) heapPop(&bHeap, &qi);
     double heapMs = (double)(clock() - t0) * scale;
 
-    /* 5. Dijkstra & BFS (1000 tekrar) */
     t0 = clock();
     for (int i = 0; i < 1000; i++) wasm_shortest_path_dijkstra(0, 6);
     double dijkstraMs = (double)(clock() - t0) * scale;
@@ -2567,17 +2546,14 @@ const char* wasm_run_benchmarks(int n) {
 EMSCRIPTEN_KEEPALIVE
 const char* wasm_run_edge_tests() {
     int passed = 0, total = 6;
-    /* 1. Bos Stack pop */
     Stack ts; initStack(&ts);
     int c1 = (strcmp(pop(&ts).type, "NONE") == 0);
     if (c1) passed++;
 
-    /* 2. Bos Queue dequeue */
     Queue tq; initQueue(&tq); QueueItem dummy;
     int c2 = (dequeue(&tq, &dummy) == 0);
     if (c2) passed++;
 
-    /* 3. Min-Heap oncelik siralamasi (3, 1, 2 -> 1, 2, 3) */
     MinHeap th; initMinHeap(&th);
     QueueItem a1 = {1, "A", "K", 3, 0}, a2 = {2, "B", "K", 1, 0}, a3 = {3, "C", "K", 2, 0};
     heapPush(&th, a1); heapPush(&th, a2); heapPush(&th, a3);
@@ -2586,7 +2562,6 @@ const char* wasm_run_edge_tests() {
     int c3 = (o1.priority == 1 && o2.priority == 2 && o3.priority == 3);
     if (c3) passed++;
 
-    /* 4. AVL denge ve olmayan dugum silme */
     Patient *tr = NULL;
     for (int i = 1; i <= 15; i++) tr = insertAVL(tr, i, "P", 20);
     tr = deleteAVL(tr, 999);
@@ -2594,14 +2569,12 @@ const char* wasm_run_edge_tests() {
     freeAVL(tr);
     if (c4) passed++;
 
-    /* 5. Turkce karakter Trie normalizasyonu */
     char n1[64], n2[64];
     normalizeTurkishAscii("Çağrı Şahin", n1, sizeof n1);
     normalizeTurkishAscii("cagri sahin", n2, sizeof n2);
     int c5 = (strcmp(n1, n2) == 0);
     if (c5) passed++;
 
-    /* 6. Gecersiz graf dugumu kontrolu */
     const char *badPath = wasm_shortest_path_dijkstra(-1, 99);
     int c6 = (strstr(badPath, "\"distance\":-1") != NULL);
     if (c6) passed++;
@@ -2618,4 +2591,172 @@ const char* wasm_run_edge_tests() {
     off = japp(jsonBuffer, JSON_BUF_CAP, off, ",{\"name\":\"Gecersiz Graf Dugumu\",\"ok\":"); off = japp(jsonBuffer, JSON_BUF_CAP, off, c6 ? "true}" : "false}");
     off = japp(jsonBuffer, JSON_BUF_CAP, off, "]}");
     return jsonBuffer;
+}
+
+/* ===================== Doktora Ozel Calisma Takvimi & Rol Kontrolu ===================== */
+
+static unsigned int doc_rng_next(unsigned int *state) {
+    *state = (*state * 1664525u) + 1013904223u;
+    return *state;
+}
+
+static void doc_fill_range(int *dst, int *count, int start_hhmm, int end_hhmm, int step_min, unsigned int *rng) {
+    *count = 0;
+    int cur = (start_hhmm / 100) * 60 + (start_hhmm % 100);
+    int end = (end_hhmm / 100) * 60 + (end_hhmm % 100);
+    while (cur <= end && *count < MAX_DOC_SLOTS) {
+        if ((doc_rng_next(rng) % 6u) != 0u) {
+            dst[(*count)++] = (cur / 60) * 100 + (cur % 60);
+        }
+        cur += step_min;
+    }
+}
+
+static int find_doctor_meta(const char *doctorName, int *outClinicIdx) {
+    if (!doctorName) return 0;
+    for (int i = 0; i < doctorCount; i++) {
+        if (strcmp(doctors[i].name, doctorName) == 0) {
+            if (outClinicIdx) *outClinicIdx = doctors[i].clinicIndex;
+            return doctors[i].docId;
+        }
+    }
+    return 0;
+}
+
+static DocSchedule* get_or_create_doc_schedule(int docId, int clinicIdx) {
+    for (int i = 0; i < docScheduleCount; i++) {
+        if (docSchedules[i].docId == docId) return &docSchedules[i];
+    }
+    if (docScheduleCount >= MAX_DOCTORS) return NULL;
+
+    DocSchedule *s = &docSchedules[docScheduleCount++];
+    memset(s, 0, sizeof(*s));
+    s->docId = docId;
+    s->offDays[0] = 1; /* Pazar kapali */
+
+    unsigned int rng = (unsigned int)(docId * 2654435761u) ^ (unsigned int)((clinicIdx + 1) * 977u);
+    int profile = (int)(doc_rng_next(&rng) % 4u);
+
+    if (profile == 0) {
+        doc_fill_range(s->morningSlots, &s->morningCount, 900, 1200, 30, &rng);
+        s->offDays[6] = 1;
+    } else if (profile == 1) {
+        doc_fill_range(s->afternoonSlots, &s->afternoonCount, 1300, 1630, 30, &rng);
+    } else if (profile == 2) {
+        doc_fill_range(s->morningSlots, &s->morningCount, 1000, 1130, 30, &rng);
+        doc_fill_range(s->afternoonSlots, &s->afternoonCount, 1200, 1400, 30, &rng);
+        s->offDays[3] = 1;
+    } else {
+        int mStart = (doc_rng_next(&rng) % 2u) ? 830 : 930;
+        int aEnd   = (doc_rng_next(&rng) % 2u) ? 1530 : 1630;
+        doc_fill_range(s->morningSlots, &s->morningCount, mStart, 1130, 30, &rng);
+        doc_fill_range(s->afternoonSlots, &s->afternoonCount, 1330, aEnd, 30, &rng);
+    }
+    s->seeded = 1;
+    return s;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int wasm_set_doctor_schedule_csv(int docId, const char *morningCsv, const char *afternoonCsv, const char *offMask) {
+    int clinicIdx = 0;
+    for (int i = 0; i < doctorCount; i++) {
+        if (doctors[i].docId == docId) { clinicIdx = doctors[i].clinicIndex; break; }
+    }
+    DocSchedule *s = get_or_create_doc_schedule(docId, clinicIdx);
+    if (!s) return 0;
+
+    s->morningCount = 0;
+    if (morningCsv && morningCsv[0]) {
+        char tmp[256];
+        snprintf(tmp, sizeof tmp, "%s", morningCsv);
+        for (char *tok = strtok(tmp, ","); tok && s->morningCount < MAX_DOC_SLOTS; tok = strtok(NULL, ",")) {
+            int v = atoi(tok);
+            if (v > 0) s->morningSlots[s->morningCount++] = v;
+        }
+    }
+
+    s->afternoonCount = 0;
+    if (afternoonCsv && afternoonCsv[0]) {
+        char tmp[256];
+        snprintf(tmp, sizeof tmp, "%s", afternoonCsv);
+        for (char *tok = strtok(tmp, ","); tok && s->afternoonCount < MAX_DOC_SLOTS; tok = strtok(NULL, ",")) {
+            int v = atoi(tok);
+            if (v > 0) s->afternoonSlots[s->afternoonCount++] = v;
+        }
+    }
+
+    for (int i = 0; i < 7; i++) s->offDays[i] = (offMask && offMask[i] == '1') ? 1 : 0;
+    s->offDays[0] = 1;
+    s->seeded = 1;
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE
+const char* wasm_get_doctor_schedule_json(const char *doctorName, const char *dateISO, int dayOfWeek) {
+    int clinicIdx = 0;
+    int docId = find_doctor_meta(doctorName, &clinicIdx);
+    DocSchedule *s = docId ? get_or_create_doc_schedule(docId, clinicIdx) : NULL;
+    if (!s) return "{\"off\":1,\"morning\":[],\"afternoon\":[]}";
+
+    int isOff = (dayOfWeek >= 0 && dayOfWeek < 7) ? s->offDays[dayOfWeek] : 0;
+    int off = 0;
+    off = japp(jsonBuffer, JSON_BUF_CAP, off, "{\"docId\":");
+    off = jappInt(jsonBuffer, JSON_BUF_CAP, off, docId);
+    off = japp(jsonBuffer, JSON_BUF_CAP, off, ",\"off\":");
+    off = jappInt(jsonBuffer, JSON_BUF_CAP, off, isOff);
+    off = japp(jsonBuffer, JSON_BUF_CAP, off, ",\"morning\":[");
+
+    int first = 1;
+    for (int i = 0; i < s->morningCount && !isOff; i++) {
+        char hhmm[8];
+        snprintf(hhmm, sizeof hhmm, "%02d:%02d", s->morningSlots[i] / 100, s->morningSlots[i] % 100);
+        int booked = slotBookedInternal(doctorName, dateISO ? dateISO : "", hhmm);
+        if (!first) off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        first = 0;
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, "{\"slot\":");
+        off = jappInt(jsonBuffer, JSON_BUF_CAP, off, s->morningSlots[i]);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",\"hhmm\":\"");
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, hhmm);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, "\",\"booked\":");
+        off = jappInt(jsonBuffer, JSON_BUF_CAP, off, booked);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, "}");
+    }
+
+    off = japp(jsonBuffer, JSON_BUF_CAP, off, "],\"afternoon\":[");
+    first = 1;
+    for (int i = 0; i < s->afternoonCount && !isOff; i++) {
+        char hhmm[8];
+        snprintf(hhmm, sizeof hhmm, "%02d:%02d", s->afternoonSlots[i] / 100, s->afternoonSlots[i] % 100);
+        int booked = slotBookedInternal(doctorName, dateISO ? dateISO : "", hhmm);
+        if (!first) off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        first = 0;
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, "{\"slot\":");
+        off = jappInt(jsonBuffer, JSON_BUF_CAP, off, s->afternoonSlots[i]);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",\"hhmm\":\"");
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, hhmm);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, "\",\"booked\":");
+        off = jappInt(jsonBuffer, JSON_BUF_CAP, off, booked);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, "}");
+    }
+
+    off = japp(jsonBuffer, JSON_BUF_CAP, off, "]}");
+    return jsonBuffer;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int wasm_check_login_role_conflict(const char *expectedRole, const char *email) {
+    if (!expectedRole || !email || !email[0]) return 1;
+    int isAdm = (adminAcc.exists && strEqCI(adminAcc.email, email));
+    int isDoc = 0;
+    int isUsr = 0;
+    for (int i = 0; i < docAuthCount; i++) {
+        if (strEqCI(docAuths[i].email, email)) { isDoc = 1; break; }
+    }
+    for (int i = 0; i < accountCount; i++) {
+        if (strEqCI(accounts[i].email, email)) { isUsr = 1; break; }
+    }
+    if (strcmp(expectedRole, "user") == 0 && (isDoc || isAdm)) return 1;
+    if (strcmp(expectedRole, "admin") == 0 && (isDoc || isUsr)) return 1;
+    if (strcmp(expectedRole, "doctor") == 0 && (isAdm || isUsr)) return 1;
+    return 0;
 }
