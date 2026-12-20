@@ -8,9 +8,14 @@
 .ms-drawer.open{transform:translateX(0);}
 .ms-drawer-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#fff;border-bottom:1px solid #d4eaee;position:sticky;top:0;z-index:2;}
 .ms-drawer-close{width:36px;height:36px;border-radius:9px;border:1px solid #d4eaee;background:#ecfeff;color:#0e7490;font-size:1.2rem;font-weight:800;cursor:pointer;}
-.ms-drawer-search{margin:14px 16px;display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #cfe7ec;border-radius:14px;padding:8px 10px 8px 14px;}
+.ms-drawer-search-wrap{position:relative;margin:14px 16px;}
+.ms-drawer-search{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #cfe7ec;border-radius:14px;padding:8px 10px 8px 14px;}
 .ms-drawer-search input{flex:1;border:none;background:transparent;font-size:.95rem;outline:none;color:#0f2933;}
 .ms-drawer-search button{width:38px;height:38px;border-radius:10px;border:none;background:#ecfeff;color:#0e7490;font-weight:800;font-size:1.1rem;cursor:pointer;}
+.ms-drawer-ac{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #cfe7ec;border-radius:10px;box-shadow:0 8px 20px rgba(11,37,69,.14);z-index:20;max-height:170px;overflow-y:auto;padding:3px;display:none;}
+.ms-drawer-ac.open{display:block;}
+.ms-drawer-ac-item{padding:6px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;color:#0b2545;}
+.ms-drawer-ac-item:hover,.ms-drawer-ac-item.active{background:#ecfeff;}
 .ms-drawer-list{display:flex;flex-direction:column;padding:0 8px 24px;}
 .ms-drawer-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 12px;border-bottom:1px solid #e2eff2;text-decoration:none;color:#0b2545;font-weight:700;font-size:1rem;cursor:pointer;background:transparent;border-left:none;border-right:none;border-top:none;width:100%;text-align:left;}
 .ms-drawer-item:hover{background:#ecfeff;}
@@ -51,10 +56,13 @@
       <strong>Medeniyet Sağlık</strong>
       <button type="button" class="ms-drawer-close" aria-label="Kapat">✕</button>
     </div>
-    <div class="ms-drawer-search">
-      <span>🔍</span>
-      <input type="search" id="msDrawerSearchInput" placeholder="Hastane, doktor, birim ara..."/>
-      <button type="button" id="msDrawerSearchBtn">›</button>
+    <div class="ms-drawer-search-wrap">
+      <div class="ms-drawer-search">
+        <span>🔍</span>
+        <input type="search" id="msDrawerSearchInput" autocomplete="off" placeholder="Hastane, doktor, birim ara..."/>
+        <button type="button" id="msDrawerSearchBtn">›</button>
+      </div>
+      <div class="ms-drawer-ac" id="msDrawerAc"></div>
     </div>
     <div class="ms-drawer-list">
       <button type="button" class="ms-drawer-item" data-toggle="sub-birim">
@@ -89,8 +97,8 @@
   document.body.appendChild(backdrop);
   document.body.appendChild(drawer);
 
-  const closeDrawer=()=>{drawer.classList.remove("open");backdrop.classList.remove("open");};
-  const openDrawer=()=>{drawer.classList.add("open");backdrop.classList.add("open");setTimeout(()=>document.getElementById("msDrawerSearchInput")?.focus(),60);};
+  const closeDrawer=()=>{drawer.classList.remove("open");backdrop.classList.remove("open");document.getElementById("msDrawerAc")?.classList.remove("open");};
+  const openDrawer=()=>{drawer.classList.add("open");backdrop.classList.add("open");};
 
   burger.addEventListener("click",()=>drawer.classList.contains("open")?closeDrawer():openDrawer());
   backdrop.addEventListener("click",closeDrawer);
@@ -103,6 +111,32 @@
     });
   });
 
+  const buildFallbackSuggestions=(q)=>{
+    const s=(q||"").trim().toLowerCase();
+    if(s.length<2)return[];
+    const clinics=(typeof MS_CLINICS!=="undefined"?MS_CLINICS:[]).map((c,i)=>({label:c,type:"Birim",href:`index.html?clinicIndex=${i}&step=2`}));
+    const docs=(typeof MS_DOCTORS!=="undefined"?MS_DOCTORS:[]).map(d=>({label:d.name,type:"Hekim",href:`index.html?clinicIndex=${d.clinicIndex}&doctor=${encodeURIComponent(d.name)}&step=3`}));
+    return [...clinics,...docs].filter(x=>x.label.toLowerCase().includes(s)).slice(0,5);
+  };
+
+  const renderDrawerAc=()=>{
+    const inp=document.getElementById("msDrawerSearchInput");
+    const ac=document.getElementById("msDrawerAc");
+    if(!inp||!ac)return;
+    const list=buildFallbackSuggestions(inp.value);
+    if(!list.length){ac.classList.remove("open");ac.innerHTML="";return;}
+    ac.classList.add("open");
+    ac.innerHTML=list.map((it,idx)=>`<div class="ms-drawer-ac-item${idx===0?" active":""}"><span>${it.label}</span><span>${it.type}</span></div>`).join("");
+    ac.querySelectorAll(".ms-drawer-ac-item").forEach((el,idx)=>{
+      el.addEventListener("mousedown",e=>{
+        e.preventDefault();
+        inp.value=list[idx].label;
+        closeDrawer();
+        location.href=list[idx].href;
+      });
+    });
+  };
+
   const runDrawerSearch=()=>{
     const val=(document.getElementById("msDrawerSearchInput")?.value||"").trim();
     const topInput=document.getElementById("globalSearchInput");
@@ -111,13 +145,25 @@
       if(typeof window.runSearch==="function")window.runSearch();
       closeDrawer();
     }else if(val){
-      location.href="hekimlerimiz.html?q="+encodeURIComponent(val);
+      const match=buildFallbackSuggestions(val)[0];
+      location.href=match?match.href:"hekimlerimiz.html?q="+encodeURIComponent(val);
     }
   };
 
+  const drawerInput=document.getElementById("msDrawerSearchInput");
+  drawerInput.addEventListener("input",renderDrawerAc);
   document.getElementById("msDrawerSearchBtn").addEventListener("click",runDrawerSearch);
-  document.getElementById("msDrawerSearchInput").addEventListener("keydown",e=>{
-    if(e.key==="Enter"){e.preventDefault();runDrawerSearch();}
+  drawerInput.addEventListener("keydown",e=>{
+    const ac=document.getElementById("msDrawerAc");
+    const items=ac?Array.from(ac.querySelectorAll(".ms-drawer-ac-item")):[];
+    const cur=items.findIndex(x=>x.classList.contains("active"));
+    if(e.key==="ArrowDown"&&items.length){e.preventDefault();const next=(cur+1)%items.length;items.forEach((x,i)=>x.classList.toggle("active",i===next));return;}
+    if(e.key==="ArrowUp"&&items.length){e.preventDefault();const prev=(cur-1+items.length)%items.length;items.forEach((x,i)=>x.classList.toggle("active",i===prev));return;}
+    if(e.key==="Enter"){
+      e.preventDefault();
+      if(ac&&ac.classList.contains("open")&&items[Math.max(cur,0)])items[Math.max(cur,0)].dispatchEvent(new MouseEvent("mousedown",{bubbles:true}));
+      else runDrawerSearch();
+    }
   });
 
   drawer.querySelectorAll("[data-view]").forEach(a=>{
@@ -131,11 +177,17 @@
   });
 
   document.addEventListener("keydown",e=>{
-    if(e.key==="Escape")closeDrawer();
+    if(e.key==="Escape"){closeDrawer();document.getElementById("globalAutocomplete")?.classList.add("hidden");}
     if(e.key!=="Enter")return;
     const t=e.target;
-    if(!t||t.tagName==="TEXTAREA")return;
+    if(!t||t.tagName==="TEXTAREA"||t.id==="msDrawerSearchInput")return;
 
+    const ac=document.getElementById("globalAutocomplete");
+    if(t.id==="globalSearchInput"&&ac&&!ac.classList.contains("hidden")){
+      const items=Array.from(ac.querySelectorAll(".autocomplete-item"));
+      const active=ac.querySelector(".autocomplete-item.active")||items[0];
+      if(active){e.preventDefault();active.dispatchEvent(new MouseEvent("mousedown",{bubbles:true}));return;}
+    }
     const authModal=document.getElementById("authModal");
     if(authModal&&!authModal.classList.contains("hidden")&&typeof window.submitLogin==="function"){
       e.preventDefault();window.submitLogin();return;
