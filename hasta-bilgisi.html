@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Hasta Bilgisi - Medeniyet Sağlık</title>
+  <link rel="stylesheet" href="ortak-nav.css"/>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#f4fbfc;color:#0b2545}
+    .container{width:95%;max-width:1480px;margin:0 auto}
+    .topbar-search{flex:1;max-width:420px;position:relative;min-width:180px}
+    .topbar-search input{width:100%;padding:7px 13px;border-radius:9px;border:1.5px solid transparent;background:#fff;color:#0f2933;font-size:.86rem;outline:none}
+    main{max-width:1180px;margin:24px auto;padding:0 16px}
+    .card{background:#fff;border:1px solid #d4eaee;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:18px}
+    table{width:100%;border-collapse:collapse;font-size:.9rem}
+    th,td{padding:10px;border-bottom:1px solid #d4eaee;text-align:left}
+    th{background:#ecfeff;color:#0e7490}
+    .btn{padding:7px 12px;border:0;border-radius:8px;cursor:pointer;font-weight:700}
+    .btn-cyan{background:#0e7490;color:#fff}
+    .btn-danger{background:#dc2626;color:#fff;padding:6px 11px;border:0;border-radius:8px;cursor:pointer;font-weight:700}
+    .hidden{display:none}
+    .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:110}
+    .modal-box{background:#fff;padding:22px;border-radius:14px;width:360px;display:flex;flex-direction:column;gap:10px}
+    input{padding:9px;border:1px solid #cbd5e1;border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="topbar"><div class="container topbar-inner">
+    <div class="topbar-search"><input type="text" placeholder="Hasta veya TC ara..." oninput="filterRows(this.value)"/></div>
+    <div class="topbar-status">Hasta Bilgisi</div>
+  </div></div>
+  <header class="navbar"><div class="container navbar-inner">
+    <a class="brand" href="index.html"><div class="brand-mark">+</div>Medeniyet <span>Sağlık</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Ana Sayfa</a>
+      <a href="index.html?view=clinicDetail">Tıbbi Birimler</a>
+      <a href="hekimlerimiz.html">Hekimlerimiz</a>
+      <a href="kurumsal.html">Kurumsal</a>
+    </nav>
+    <div class="cta-group">
+      <button class="btn-login-unified" id="logoutBtn" onclick="logoutPage()">Çıkış</button>
+    </div>
+  </div></header>
+  <main>
+    <div class="card"><h3>Randevular</h3><table><thead><tr><th>#</th><th>Hasta</th><th>TC</th><th>Birim</th><th>Doktor</th><th>Tarih</th><th>Saat</th><th>İşlem</th></tr></thead><tbody id="appsBody"></tbody></table></div>
+    <div class="card"><h3>Hastalar</h3><table><thead><tr><th>TC</th><th>Ad Soyad</th><th>Yaş</th></tr></thead><tbody id="patientsBody"></tbody></table></div>
+  </main>
+  <div id="authModal" class="modal hidden">
+    <form class="modal-box" onsubmit="event.preventDefault();loginPage();">
+      <strong>Giriş Yap</strong>
+      <input id="authEmail" type="email" placeholder="E-posta" required/>
+      <input id="authPassword" type="password" placeholder="Şifre" required/>
+      <button type="submit" class="btn btn-cyan">Giriş</button>
+    </form>
+  </div>
+  <script>
+    const K={admin:"ms_admin_v4",doctors:"ms_doctors_v4",appointments:"ms_appointments_v4",session:"ms_session_v4"};
+    const loadJ=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f;}catch{return f;}};
+    async function hashP(p,saltHex){const enc=new TextEncoder(),s=new Uint8Array(saltHex.match(/.{1,2}/g).map(h=>parseInt(h,16)));const k=await crypto.subtle.importKey("raw",enc.encode(p),"PBKDF2",false,["deriveBits"]);const b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:s,iterations:120000,hash:"SHA-256"},k,256);return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
+    function renderData(q=""){
+      const needle=(q||"").trim().toLowerCase();
+      const apps=loadJ(K.appointments,[]).filter(a=>!needle||(a.patientName||"").toLowerCase().includes(needle)||(a.tc||"").includes(needle));
+      const fmt=a=>a.timeHHMM||(typeof a.timeSlot==="number"?String(Math.floor(a.timeSlot/100)).padStart(2,"0")+":"+String(a.timeSlot%100).padStart(2,"0"):(a.timeSlot||"-"));
+      appsBody.innerHTML=apps.map(a=>`<tr><td>#${a.appId}</td><td>${a.patientName}</td><td>${a.tc}</td><td>${a.clinic}</td><td>${a.doctor}</td><td>${a.date}</td><td>${fmt(a)}</td><td><button class="btn-danger" onclick="delApp(${a.appId})">İptal</button></td></tr>`).join("");
+      patientsBody.innerHTML=apps.map(a=>`<tr><td>${a.tc}</td><td>${a.patientName}</td><td>30</td></tr>`).join("");
+    }
+    function filterRows(v){renderData(v);}
+    function delApp(id){localStorage.setItem(K.appointments,JSON.stringify(loadJ(K.appointments,[]).filter(a=>a.appId!==id)));renderData();}
+    async function loginPage(){
+      const e=(authEmail.value||"").trim().toLowerCase(),p=authPassword.value||"",ad=loadJ(K.admin,null);
+      if(ad&&(ad.email||"").toLowerCase()===e&&(await hashP(p,ad.passwordSalt))===ad.passwordHash){localStorage.setItem(K.session,JSON.stringify({role:"admin",email:ad.email,exp:Date.now()+8*3600*1000}));authModal.classList.add("hidden");renderData();return;}
+      const doc=loadJ(K.doctors,[]).find(d=>(d.email||"").toLowerCase()===e);
+      if(doc&&(await hashP(p,doc.passwordSalt))===doc.passwordHash){localStorage.setItem(K.session,JSON.stringify({role:"doctor",email:doc.email,doctorName:doc.name,exp:Date.now()+8*3600*1000}));authModal.classList.add("hidden");renderData();return;}
+      alert("Giriş hatalı.");
+    }
+    function logoutPage(){localStorage.removeItem(K.session);authModal.classList.remove("hidden");}
+    const st=loadJ(K.session,null);
+    if(!st||st.exp<=Date.now())authModal.classList.remove("hidden");
+    else renderData();
+  </script>
+  <script src="ortak-nav.js"></script>
+</body>
+</html>

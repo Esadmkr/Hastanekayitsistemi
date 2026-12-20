@@ -80,7 +80,7 @@ const char *clinics[MAX_CLINICS]={
     "Anesteziyoloji ve Reanimasyon",
     "Beslenme ve Diyetetik",
     "Beyin ve Sinir Cerrahisi",
-    "Cocuk Cerrahi",
+    "Cocuk Cerrahisi",
     "Cocuk Sagligi ve Hastaliklari",
     "Dahiliye (Ic Hastaliklari)",
     "Deri ve Zuhrevi Hastaliklari",
@@ -256,7 +256,6 @@ Patient* deleteAVL(Patient *root,int id){
     int balance=getBalance(root);
     if(balance>1&&getBalance(root->left)>=0)return rightRotate(root);
     if(balance>1&&getBalance(root->left)<0){
-        node_rot:
         root->left=leftRotate(root->left);
         return rightRotate(root);
     }

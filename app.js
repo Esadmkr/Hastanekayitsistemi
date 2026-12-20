@@ -1,0 +1,304 @@
+const K={admin:"ms_admin_v4",users:"ms_users_v4",doctors:"ms_doctors_v4",appointments:"ms_appointments_v4",onlineApps:"ms_online_appointments_v4",queue:"ms_queue_v4",session:"ms_session_v4",tcMap:"ms_tc_map_v4",appSeq:"ms_app_seq_v4"};
+const DEFAULT_CLINICS=[
+  "Ağız ve Diş Hastalıkları","Anesteziyoloji ve Reanimasyon","Beslenme ve Diyetetik","Beyin ve Sinir Cerrahisi",
+  "Çocuk Cerrahisi","Çocuk Sağlığı ve Hastalıkları","Dahiliye (İç Hastalıkları)","Deri ve Zührevi Hastalıklar",
+  "Enfeksiyon Hastalıkları ve Klinik Mikrobiyoloji","Erişkin Ruh Sağlığı ve Hastalıkları","Fizik Tedavi ve Rehabilitasyon",
+  "Genel Cerrahi","Göğüs Hastalıkları","Göz Hastalıkları","Kadın Hastalıkları ve Doğum","Kardiyoloji",
+  "Kulak Burun Boğaz Hastalıkları","Nöroloji","Ortopedi ve Travmatoloji","Plastik ve Rekonstrüktif Cerrahi","Üroloji"
+];
+const CLINIC_INFO=Object.fromEntries(DEFAULT_CLINICS.map(c=>[c,{desc:`${c} birimi, uzman hekim kadrosuyla tanı, tedavi ve izlem hizmeti sunar.`,scope:"Klinik muayene, tetkik koordinasyonu ve düzenli kontrol süreçleri yürütülür."}]));
+const WIZARD_SLOTS=[830,850,900,920,940,1000,1020,1040,1100,1120,1140,1300,1320,1340,1400,1420,1440,1500,1520,1540,1600,1620,1640];
+const LOCS=[
+  {id:0,name:"Ana Giriş",block:"A Blok",floor:"Zemin",note:"Danışma",x:90,y:265},
+  {id:1,name:"Acil Servis",block:"A Blok",floor:"Zemin",note:"7/24 acil",x:90,y:100},
+  {id:2,name:"Dahiliye",block:"A Blok",floor:"1. Kat",note:"A-1",x:230,y:175},
+  {id:3,name:"MR / BT",block:"B Blok",floor:"Bodrum",note:"Radyoloji",x:340,y:275},
+  {id:4,name:"Çocuk",block:"B Blok",floor:"1. Kat",note:"B-1",x:360,y:110},
+  {id:5,name:"Ortopedi",block:"B Blok",floor:"2. Kat",note:"Asansör B",x:480,y:220},
+  {id:6,name:"Cerrahi",block:"C Blok",floor:"2. Kat",note:"C-2",x:560,y:95}
+];
+const EDGES=[[0,1,65],[0,2,45],[0,3,95],[1,2,55],[1,4,110],[2,3,70],[2,4,60],[3,5,85],[4,5,50],[4,6,90],[5,6,55]];
+let currentStep=1,maxUnlockedStep=1,activeClinicIdx=0,selectedDoctor="",selectedDateISO="",selectedSlot=null,allowedDates=[],session=null,pendingView=null,pendingPatientTab="appointments",lastRouteData=null,selectedOnlineSlot=null;
+const msById=id=>document.getElementById(id);
+const msLoadJ=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v===null||v===undefined?f:v;}catch{return f;}};
+const msSaveJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+const norm=s=>String(s||"").trim().toLowerCase();
+const clinicsList=()=>Array.isArray(window.MS_CLINICS)&&window.MS_CLINICS.length>=DEFAULT_CLINICS.length?window.MS_CLINICS:DEFAULT_CLINICS;
+const doctorsSeed=()=>Array.isArray(window.MS_DOCTORS)?window.MS_DOCTORS:[];
+const slotNumToHHMM=s=>String(Math.floor(Number(s)/100)).padStart(2,"0")+":"+String(Number(s)%100).padStart(2,"0");
+const escapeAttr=s=>String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function toggleMobileDrawer(force){const el=msById("mobileDrawer");if(!el)return;const open=typeof force==="boolean"?force:el.classList.contains("hidden");el.classList.toggle("hidden",!open);}
+function fallbackHash(p,saltHex){
+  const str=saltHex+":"+p;let h1=2166136261,h2=0x811c9dc5;
+  for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1^=c;h1=Math.imul(h1,16777619);h2^=c;h2=Math.imul(h2,2246822519);}
+  return{salt:saltHex,hash:((h1>>>0).toString(16).padStart(8,"0")+(h2>>>0).toString(16).padStart(8,"0")).repeat(4)};
+}
+async function hashP(p,saltHex=null){
+  const enc=new TextEncoder();
+  let s;
+  if(saltHex&&/^[0-9a-fA-F]{32}$/.test(saltHex)){s=new Uint8Array(saltHex.match(/.{1,2}/g).map(h=>parseInt(h,16)));}
+  else if(globalThis.crypto?.getRandomValues){s=crypto.getRandomValues(new Uint8Array(16));}
+  else{const hex=Array.from({length:32},()=>((Math.random()*16)|0).toString(16)).join("");return fallbackHash(p,hex);}
+  const hexSalt=Array.from(s).map(x=>x.toString(16).padStart(2,"0")).join("");
+  if(globalThis.crypto?.subtle){
+    const k=await crypto.subtle.importKey("raw",enc.encode(String(p)),"PBKDF2",false,["deriveBits"]);
+    const b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:s,iterations:120000,hash:"SHA-256"},k,256);
+    return{salt:hexSalt,hash:Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("")};
+  }
+  return fallbackHash(p,hexSalt);
+}
+async function verifyP(p,r){return Boolean(r&&r.passwordHash&&r.passwordSalt&&(await hashP(p,r.passwordSalt)).hash===r.passwordHash);}
+function tcId(tc){const m=msLoadJ(K.tcMap,{});if(m[tc])return m[tc];let h=2166136261;for(let i=0;i<tc.length;i++){h^=tc.charCodeAt(i);h=Math.imul(h,16777619);}const id=((h>>>0)%2000000000)+1000;m[tc]=id;msSaveJ(K.tcMap,m);return id;}
+const idTc=id=>{const m=msLoadJ(K.tcMap,{});for(const[tc,v]of Object.entries(m))if(v===id)return tc;return String(id);};
+async function initStores(){
+  const cl=clinicsList();
+  if(!msLoadJ(K.admin,null)){const c=await hashP("Admin#Medeniyet2026!");msSaveJ(K.admin,{email:"admin@medeniyet.edu.tr",passwordSalt:c.salt,passwordHash:c.hash});}
+  if(!Array.isArray(msLoadJ(K.users,null)))msSaveJ(K.users,[]);
+  if(!Array.isArray(msLoadJ(K.doctors,null))){const docs=[];for(const d of doctorsSeed()){const idx=Number(d.clinicIndex)||0;const c=await hashP("Doc#"+d.docId+"!Medeniyet2026");docs.push({docId:d.docId,name:d.name,clinicIndex:idx,clinic:cl[idx]||"",seniority:d.seniority,email:d.email,passwordSalt:c.salt,passwordHash:c.hash});}msSaveJ(K.doctors,docs);}
+  if(!Array.isArray(msLoadJ(K.appointments,null)))msSaveJ(K.appointments,[]);
+  if(!Array.isArray(msLoadJ(K.onlineApps,null)))msSaveJ(K.onlineApps,[]);
+  if(!Array.isArray(msLoadJ(K.queue,null)))msSaveJ(K.queue,[]);
+}
+function showStatus(msg,err=false){const el=msById("statusBar");if(!el)return;el.textContent=msg;el.className=err?"err":"ok";}
+function openPatientInfo(tab="appointments"){pendingPatientTab=tab;if(!session){pendingView="patientInfo";openAuthModal("login");return;}switchView("patientInfo");setPatientTab(tab);}
+function setPatientTab(tab){pendingPatientTab=tab;const isApps=tab==="appointments";msById("patientTabAppointments")?.classList.toggle("hidden",!isApps);msById("patientTabPatients")?.classList.toggle("hidden",isApps);if(msById("tabBtnAppointments"))msById("tabBtnAppointments").className=isApps?"btn btn-cyan":"btn btn-light";if(msById("tabBtnPatients"))msById("tabBtnPatients").className=!isApps?"btn btn-cyan":"btn btn-light";if(isApps)refreshApps();else refreshPatients();}
+function buildClinicFaq(name){
+  const info=CLINIC_INFO[name]||{desc:`${name} birimi, uzman hekim kadrosuyla tanı, tedavi ve izlem hizmeti sunar.`,scope:"Klinik muayene, tetkik koordinasyonu ve düzenli kontrol süreçleri yürütülür."};
+  return[
+    {id:"faq-1",num:"01",q:`${name} Nedir?`,p:[`${name}, ${info.desc} Medeniyet Sağlık kampüsünde güncel tıbbi kılavuzlara ve multidisipliner hasta güvenliği standartlarına uygun olarak yapılandırılmıştır.`,]},
+    {id:"faq-2",num:"02",q:`${name} Neye Bakar?`,p:[`Birimimiz ${info.scope} İlk muayenede ayrıntılı anamnez alınır, gerekli görülürse ilgili branşlarla konsültasyon planlanır.`]},
+    {id:"faq-3",num:"03",q:`${name} Hastalıkları Nelerdir?`,p:[`${name} kapsamında doğumsal, edinsel, enflamatuvar, metabolik ve dejeneratif tablolar ele alınır.`]},
+    {id:"faq-4",num:"04",q:`${name} Belirtileri Nelerdir?`,p:[`Uzayan ağrı, fonksiyon kısıtlılığı, tekrarlayan şikayetler veya laboratuvar sapmaları ${name} değerlendirmesi gerektirir.`]},
+    {id:"faq-5",num:"05",q:`${name} Tanı ve Testler Nelerdir?`,p:[`Tanı süreci fizik muayene bulgularının laboratuvar, görüntüleme ve klinik testlerle desteklenmesiyle ilerler.`]},
+    {id:"faq-6",num:"06",q:`${name} Tedavi Yöntemleri`,p:[`Tedavi planı medikal yaklaşımlar, yaşam tarzı düzenlemeleri veya cerrahi seçeneklerle oluşturulur.`]},
+    {id:"faq-7",num:"07",q:`${name} Sonrası Takip`,p:[`Tedavi veya işlem sonrasında düzenli kontrol randevuları ile iyileşme yanıtı ve olası nüks riskleri izlenir.`]}
+  ];
+}
+function renderClinicDetail(idx){
+  const cl=clinicsList();activeClinicIdx=Math.max(0,Math.min(Number(idx)||0,Math.max(0,cl.length-1)));const name=cl[activeClinicIdx]||"Tıbbi Birim";
+  if(msById("clinicBreadcrumbName"))msById("clinicBreadcrumbName").textContent=name;
+  if(msById("clinicDetailTitle"))msById("clinicDetailTitle").textContent=name;
+  if(msById("clinicDetailDesc"))msById("clinicDetailDesc").textContent=(CLINIC_INFO[name]?.desc)||`${name} birimi hakkında bilgilendirici rehber ve uzman hekim kadrosu.`;
+  const sel=msById("clinicDetailSelect");if(sel)sel.value=String(activeClinicIdx);
+  const items=buildClinicFaq(name);
+  if(msById("clinicTocList"))msById("clinicTocList").innerHTML=items.map((it,i)=>`<a class="toc-item${i===0?" active":""}" href="#${it.id}" onclick="setActiveToc(this)"><span class="toc-num">${it.num}</span><span>${it.q}</span></a>`).join("")+`<a class="toc-item" href="#sec-hekimler" onclick="setActiveToc(this)"><span class="toc-num">08</span><span>İlgili Bölüm Hekimleri</span></a>`;
+  if(msById("clinicFaqSections"))msById("clinicFaqSections").innerHTML=items.map(it=>`<section class="faq-section" id="${it.id}"><h2>${it.q}</h2>${it.p.map(par=>`<p>${par}</p>`).join("")}</section>`).join("");
+  const docs=msLoadJ(K.doctors,[]).filter(d=>Number(d.clinicIndex)===activeClinicIdx);
+  const grid=msById("clinicDoctorsGrid");
+  if(grid){
+    grid.innerHTML=docs.map(d=>`<div class="dept-doc-card"><div><div style="font-size:.76rem;font-weight:700;color:var(--cyan-deep);">${escapeAttr(name)}</div><div style="font-size:1rem;font-weight:800;color:var(--navy);">${escapeAttr(d.name)}</div><div style="color:var(--muted);font-size:.82rem;">${escapeAttr(d.seniority)} Yıl</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-cyan" data-action="poly" data-doc="${escapeAttr(d.name)}">E-Randevu</button><button type="button" class="btn btn-indigo" data-action="online" data-doc="${escapeAttr(d.name)}">E-Hekim</button></div></div>`).join("");
+    grid.querySelectorAll("button[data-action]").forEach(btn=>btn.addEventListener("click",()=>{const docName=btn.getAttribute("data-doc")||"";if(btn.getAttribute("data-action")==="poly")goClinicDoctor(activeClinicIdx,docName);else goOnlineDoctor(activeClinicIdx,docName);}));
+  }
+}
+function setActiveToc(el){document.querySelectorAll("#clinicTocList .toc-item").forEach(x=>x.classList.remove("active"));el?.classList.add("active");}
+function openClinicDetail(idx){renderClinicDetail(idx);switchView("clinicDetail");window.scrollTo({top:0,behavior:"smooth"});}
+function switchView(v){
+  if((v==="route"||v==="patientInfo"||v==="eHekim")&&!session){pendingView=v;openAuthModal("login");return;}
+  if(v==="adminPanel"&&session?.role!=="admin"){pendingView="adminPanel";openAuthModal("login");return;}
+  if(v==="doctorPanel"&&session?.role!=="doctor"){pendingView="doctorPanel";openAuthModal("doctor");return;}
+  ["home","clinicDetail","eHekim","wizard","patientInfo","queue","route","doctorPanel","adminPanel"].forEach(id=>{msById("view-"+id)?.classList.toggle("hidden",id!==v);msById("nav-"+id)?.classList.toggle("active",id===v);});
+  msById("nav-patientInfoGroup")?.classList.toggle("active",v==="patientInfo");
+  msById("stepperFooter")?.classList.toggle("hidden",v!=="wizard");
+  if(v==="clinicDetail")renderClinicDetail(activeClinicIdx);
+  if(v==="eHekim")renderOnlineAppointments();
+  if(v==="wizard")goToStep(currentStep||1);
+  if(v==="patientInfo")setPatientTab(pendingPatientTab||"appointments");
+  if(v==="queue")refreshQueue();
+  if(v==="route")calculateRoute();
+  if(v==="doctorPanel")refreshDoc();
+  if(v==="adminPanel")refreshAdmin();
+}
+function populateAll(){
+  const cl=clinicsList(),opts=`<option value="">Birim seçiniz...</option>`+cl.map((c,i)=>`<option value="${i}">${escapeAttr(c)}</option>`).join("");
+  ["homeClinicSelect","clinicDetailSelect","clinicSelect","onlineClinicSelect"].forEach(id=>{const el=msById(id);if(el){el.innerHTML=opts;el.value="";}});
+  if(msById("newDocClinic"))msById("newDocClinic").innerHTML=cl.map((c,i)=>`<option value="${i}">${escapeAttr(c)}</option>`).join("");
+  if(msById("onlineDoctorSelect"))msById("onlineDoctorSelect").innerHTML=`<option value="">Önce birim seçiniz...</option>`;
+  const feat=(typeof MS_FEATURED_CLINICS!=="undefined"&&Array.isArray(MS_FEATURED_CLINICS))?MS_FEATURED_CLINICS:[];
+  if(msById("featuredClinics"))msById("featuredClinics").innerHTML=feat.map(x=>`<div class="img-card" onclick="openClinicDetail(${Number(x.idx)||0})"><img class="card-bg" src="${escapeAttr(x.img)}" onerror="this.remove()" alt=""/><span>${escapeAttr(cl[Number(x.idx)||0]||"")}</span></div>`).join("");
+  const nOpts=LOCS.map(n=>`<option value="${n.id}">${escapeAttr(n.name)} · ${escapeAttr(n.block)}/${escapeAttr(n.floor)}</option>`).join("");
+  if(msById("srcNode")&&msById("dstNode")){msById("srcNode").innerHTML=nOpts;msById("dstNode").innerHTML=nOpts;msById("dstNode").value="6";}
+  if(msById("blockDirectoryBody"))msById("blockDirectoryBody").innerHTML=LOCS.map(n=>`<tr><td><strong>${escapeAttr(n.name)}</strong></td><td>${escapeAttr(n.block)}</td><td>${escapeAttr(n.floor)}</td><td>${escapeAttr(n.note)}</td></tr>`).join("");
+  const grp={};LOCS.forEach(n=>{grp[n.block]=grp[n.block]||new Set();grp[n.block].add(n.floor);});
+  if(msById("blockFloorSummary"))msById("blockFloorSummary").innerHTML=Object.entries(grp).map(([b,fl])=>`<span class="floor-chip">${escapeAttr(b)}: ${[...fl].map(escapeAttr).join(", ")}</span>`).join("");
+  buildDates();loadDoctors();renderClinicDetail(0);renderOnlineWeeklyGrid();renderOnlineAppointments();calculateRoute();
+}
+function isDoctorSlotBooked(doctorName,dateISO,slotHHMM){
+  const polyBooked=msLoadJ(K.appointments,[]).some(a=>a.doctor===doctorName&&a.dateISO===dateISO&&(a.timeHHMM===slotHHMM||(typeof a.timeSlot==="number"&&slotNumToHHMM(a.timeSlot)===slotHHMM)));
+  if(polyBooked)return true;
+  return msLoadJ(K.onlineApps,[]).some(a=>a.doctor===doctorName&&a.dateISO===dateISO&&(a.time===slotHHMM||a.timeHHMM===slotHHMM));
+}
+function loadOnlineDoctors(pref=""){
+  const idxVal=msById("onlineClinicSelect")?.value??"",sel=msById("onlineDoctorSelect");
+  selectedOnlineSlot=null;if(msById("onlineSelectedLabel"))msById("onlineSelectedLabel").value="";
+  if(idxVal===""){if(sel)sel.innerHTML=`<option value="">Önce birim seçiniz...</option>`;renderOnlineWeeklyGrid();return;}
+  const docs=msLoadJ(K.doctors,[]).filter(d=>Number(d.clinicIndex)===parseInt(idxVal,10));
+  if(sel){sel.innerHTML=`<option value="">Doktor seçiniz...</option>`+docs.map(d=>`<option value="${escapeAttr(d.name)}">${escapeAttr(d.name)}</option>`).join("");if(pref&&docs.some(d=>d.name===pref))sel.value=pref;}
+  renderOnlineWeeklyGrid();
+}
+function goOnlineClinic(idx){if(!session){pendingView="eHekim";openAuthModal("login");return;}switchView("eHekim");if(msById("onlineClinicSelect")){msById("onlineClinicSelect").value=String(idx);loadOnlineDoctors();}}
+function goOnlineDoctor(idx,docName){if(!session){pendingView="eHekim";openAuthModal("login");return;}switchView("eHekim");if(msById("onlineClinicSelect"))msById("onlineClinicSelect").value=String(idx);loadOnlineDoctors(docName);}
+function renderOnlineWeeklyGrid(){
+  const grid=msById("onlineWeeklyGrid");if(!grid)return;
+  const docName=msById("onlineDoctorSelect")?.value||"";
+  if(!docName){grid.innerHTML=`<div class="panel" style="grid-column:1/-1;color:var(--muted);">E-Randevu ile senkron takvimi görmek için birim ve hekim seçiniz.</div>`;return;}
+  const days=allowedDates.slice(0,7);
+  grid.innerHTML=days.map(d=>{
+    if(d.day==="Pazar")return `<div class="day-col leave"><div class="day-title">${d.day}<br><small>${d.tr}</small></div><div class="day-leave-tag">Kapalı</div></div>`;
+    return `<div class="day-col"><div class="day-title">${d.day}<br><small>${d.tr}</small></div>`+WIZARD_SLOTS.map(s=>{
+      const hhmm=slotNumToHHMM(s);
+      const booked=isDoctorSlotBooked(docName,d.iso,hhmm);
+      const isSel=selectedOnlineSlot?.dateISO===d.iso&&selectedOnlineSlot?.time===hhmm;
+      return `<button type="button" class="slot-pill${booked?" booked":""}${isSel?" selected":""}" ${booked?"disabled":""} onclick="selectOnlineSlot('${d.iso}','${d.day}','${d.tr}','${hhmm}')">${hhmm}${booked?" · Dolu":""}</button>`;
+    }).join("")+`</div>`;
+  }).join("");
+}
+function selectOnlineSlot(dateISO,day,tr,time){selectedOnlineSlot={dateISO,day,tr,time};if(msById("onlineSelectedLabel"))msById("onlineSelectedLabel").value=`${tr} (${day}) · ${time}`;renderOnlineWeeklyGrid();}
+function confirmOnlineAppointment(){
+  if(!session){pendingView="eHekim";openAuthModal("login");return;}
+  const cIdx=msById("onlineClinicSelect")?.value??"",doc=msById("onlineDoctorSelect")?.value||"",name=msById("onlinePatientName")?.value.trim()||"",tc=msById("onlinePatientTc")?.value.trim()||"";
+  if(cIdx===""||!doc||!selectedOnlineSlot||!name||tc.length!==11)return showStatus("Birim, doktor, slot, ad soyad ve 11 haneli TC zorunlu.",true);
+  if(isDoctorSlotBooked(doc,selectedOnlineSlot.dateISO,selectedOnlineSlot.time))return showStatus("Bu saat E-Randevu veya E-Hekim tarafında dolu.",true);
+  const aid=(parseInt(localStorage.getItem(K.appSeq)||"5000",10)||5000)+1;
+  try{localStorage.setItem(K.appSeq,String(aid));}catch{}
+  const list=msLoadJ(K.onlineApps,[]);
+  list.push({appId:aid,clinic:clinicsList()[parseInt(cIdx,10)]||"",doctor:doc,dateISO:selectedOnlineSlot.dateISO,day:`${selectedOnlineSlot.tr} (${selectedOnlineSlot.day})`,time:selectedOnlineSlot.time,patientName:name,tc});
+  msSaveJ(K.onlineApps,list);
+  selectedOnlineSlot=null;if(msById("onlineSelectedLabel"))msById("onlineSelectedLabel").value="";
+  renderOnlineWeeklyGrid();renderOnlineAppointments();renderSlots();
+  showStatus("Online randevu oluşturuldu (#"+aid+"). E-Randevu takviminde kilitlendi.");
+}
+function renderOnlineAppointments(){
+  const b=msById("onlineAppointmentsBody");if(!b)return;
+  const list=msLoadJ(K.onlineApps,[]);
+  b.innerHTML=list.length?list.map(a=>`<tr><td>#${a.appId}</td><td>${escapeAttr(a.doctor)}</td><td>${escapeAttr(a.clinic)}</td><td>${escapeAttr(a.day)}</td><td>${escapeAttr(a.time)}</td><td>${escapeAttr(a.patientName)}</td><td><button type="button" class="btn-danger" onclick="delOnlineApp(${Number(a.appId)})">İptal</button></td></tr>`).join(""):`<tr><td colspan="7" style="color:var(--muted);">Kayıtlı online randevu yok.</td></tr>`;
+}
+function delOnlineApp(id){msSaveJ(K.onlineApps,msLoadJ(K.onlineApps,[]).filter(a=>a.appId!==id));renderOnlineWeeklyGrid();renderOnlineAppointments();renderSlots();refreshDoc();}
+function shortestPath(src,dst){
+  const n=LOCS.length,dist=Array(n).fill(Infinity),prev=Array(n).fill(-1),used=Array(n).fill(false);dist[src]=0;
+  for(let i=0;i<n;i++){let u=-1;for(let j=0;j<n;j++)if(!used[j]&&(u===-1||dist[j]<dist[u]))u=j;if(u===-1||dist[u]===Infinity)break;used[u]=true;for(const[a,b,w]of EDGES){if(a===u&&dist[u]+w<dist[b]){dist[b]=dist[u]+w;prev[b]=u;}if(b===u&&dist[u]+w<dist[a]){dist[a]=dist[u]+w;prev[a]=u;}}}
+  const path=[];for(let cur=dst;cur!==-1;cur=prev[cur]){path.unshift(cur);if(path.length>n)break;}
+  const segs=[];for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],e=EDGES.find(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a));segs.push({from:LOCS[a],to:LOCS[b],meters:e?e[2]:40});}
+  return{distance:dist[dst],path,segs};
+}
+function calculateRoute(){
+  const s=parseInt(msById("srcNode")?.value||"0",10),d=parseInt(msById("dstNode")?.value||"6",10),res=shortestPath(s,d);lastRouteData=res;
+  if(msById("routeResult"))msById("routeResult").innerHTML=`<strong>Toplam:</strong> ${res.distance} m · <strong>${LOCS[s].block}/${LOCS[s].floor}</strong> → <strong>${LOCS[d].block}/${LOCS[d].floor}</strong>`;
+  if(msById("routeDistanceBadge"))msById("routeDistanceBadge").textContent=res.distance+" m";
+  if(msById("routeStepsList"))msById("routeStepsList").innerHTML=res.segs.map((g,i)=>`<div class="route-step"><span>${i+1}. ${escapeAttr(g.from.name)} (${escapeAttr(g.from.block)}) → ${escapeAttr(g.to.name)} (${escapeAttr(g.to.block)})</span><span class="badge-pill">${g.meters} m</span></div>`).join("");
+  const svg=msById("routeGraphSvg");if(!svg)return;
+  const actE=new Set(res.segs.map(g=>Math.min(g.from.id,g.to.id)+"-"+Math.max(g.from.id,g.to.id))),actN=new Set(res.path);
+  const eSvg=EDGES.map(([a,b,w])=>{const na=LOCS[a],nb=LOCS[b],on=actE.has(Math.min(a,b)+"-"+Math.max(a,b)),mx=(na.x+nb.x)/2,my=(na.y+nb.y)/2;return `<line x1="${na.x}" y1="${na.y}" x2="${nb.x}" y2="${nb.y}" stroke="${on?"#0e7490":"#cbd5e1"}" stroke-width="${on?4:2}"/><text x="${mx}" y="${my-4}" text-anchor="middle" font-size="10" font-weight="700" fill="#0b2545">${w}m</text>`;}).join("");
+  const nSvg=LOCS.map(n=>{const on=actN.has(n.id);return `<g transform="translate(${n.x},${n.y})"><circle r="20" fill="${on?"#0891b2":"#fff"}" stroke="#0b2545" stroke-width="2"/><text text-anchor="middle" y="3" font-size="10" font-weight="800" fill="${on?"#fff":"#0b2545"}">${n.block[0]}</text><text text-anchor="middle" y="34" font-size="10" font-weight="700" fill="#0b2545">${escapeAttr(n.name)}</text></g>`;}).join("");
+  svg.innerHTML=eSvg+nSvg;
+}
+function openGraphInNewWindow(){if(!lastRouteData)calculateRoute();const win=window.open("","_blank","width=800,height=580");if(!win)return;win.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"/><title>Rota Grafı</title></head><body style="font-family:sans-serif;padding:20px;"><h3>Hastane Rotası (${lastRouteData.distance} m)</h3>${msById("routeGraphSvg")?.outerHTML||""}</body></html>`);win.document.close();}
+function goHomeClinic(){const v=msById("homeClinicSelect")?.value??"";if(v==="")return showStatus("Lütfen bir birim seçin.",true);openClinicDetail(parseInt(v,10));}
+function goClinic(idx){if(msById("clinicSelect"))msById("clinicSelect").value=String(idx);loadDoctors();maxUnlockedStep=Math.max(maxUnlockedStep,2);switchView("wizard");goToStep(2);}
+function goClinicDoctor(idx,docName){if(msById("clinicSelect"))msById("clinicSelect").value=String(idx);loadDoctors(docName);maxUnlockedStep=Math.max(maxUnlockedStep,3);switchView("wizard");goToStep(3);}
+function buildDates(){const days=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"],base=new Date();base.setHours(0,0,0,0);allowedDates=[];for(let i=0;i<15;i++){const dt=new Date(base.getTime()+i*86400000);const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,"0"),d=String(dt.getDate()).padStart(2,"0");allowedDates.push({iso:`${y}-${m}-${d}`,tr:`${d}/${m}/${y}`,day:days[dt.getDay()]});}selectedDateISO=allowedDates[0]?.iso||"";renderDates();}
+function renderDates(){const g=msById("dateCardsGrid");if(g)g.innerHTML=allowedDates.map(d=>`<div class="date-card${d.iso===selectedDateISO?" selected":""}" onclick="selectedDateISO='${d.iso}';selectedSlot=null;renderDates();renderSlots();updateSummary();"><div style="font-weight:800;font-size:.82rem;">${d.day}</div><div style="font-size:.76rem;color:var(--muted);">${d.tr}</div></div>`).join("");}
+function loadDoctors(pref=""){
+  const raw=msById("clinicSelect")?.value??"",box=msById("doctorCards");
+  selectedDoctor="";selectedSlot=null;
+  if(raw===""){if(box)box.innerHTML=`<div style="color:var(--muted);">Önce tıbbi birim seçiniz.</div>`;updateSummary();return;}
+  const idx=parseInt(raw,10),docs=msLoadJ(K.doctors,[]).filter(d=>Number(d.clinicIndex)===idx);
+  if(pref&&docs.some(d=>d.name===pref))selectedDoctor=pref;
+  if(box){
+    box.innerHTML=docs.map(d=>`<div class="doc-card${d.name===selectedDoctor?" selected":""}" data-doc="${escapeAttr(d.name)}"><strong>${escapeAttr(d.name)}</strong><div style="color:var(--muted);font-size:.82rem;">${escapeAttr(d.seniority)} Yıl</div></div>`).join("");
+    box.querySelectorAll(".doc-card[data-doc]").forEach(card=>card.addEventListener("click",()=>{const docName=card.getAttribute("data-doc")||"";loadDoctors(docName);renderSlots();}));
+  }
+  updateSummary();
+}
+function renderSlots(){
+  const m=WIZARD_SLOTS.filter(s=>s<1200),a=WIZARD_SLOTS.filter(s=>s>=1200);
+  const put=(id,arr)=>{const el=msById(id);if(!el)return;el.innerHTML=arr.map(s=>{const hhmm=slotNumToHHMM(s);const booked=selectedDoctor&&selectedDateISO&&isDoctorSlotBooked(selectedDoctor,selectedDateISO,hhmm);const sel=selectedSlot===s&&!booked;return `<button type="button" class="slot-btn${booked?" booked":""}${sel?" selected":""}" ${booked?"disabled":""} onclick="selectedSlot=${s};renderSlots();updateSummary();"><strong>${hhmm}</strong><span>${booked?"Dolu":"Müsait"}</span></button>`; }).join("");};
+  put("morningSlotGrid",m);put("afternoonSlotGrid",a);
+}
+function goToStep(s){if(s===2&&(msById("clinicSelect")?.value??"")==="")return showStatus("Önce tıbbi birim seçin.",true);if(s===3&&!selectedDoctor)return showStatus("Önce doktor seçin.",true);if(s>maxUnlockedStep)return showStatus("Önce mevcut adımı tamamlayın.",true);currentStep=s;for(let i=1;i<=5;i++){msById("pane-"+i)?.classList.toggle("hidden",i!==s);msById("st-"+i)?.classList.toggle("active",i===s);}const t=["","Tıbbi Birimler","Doktor Seçimi","Tarih & Saat","Kişisel Bilgiler","Onay"];if(msById("stepHeading"))msById("stepHeading").textContent=t[s];if(msById("nextBtn"))msById("nextBtn").textContent=s===5?"Onayla ✓":"İleri →";if(s===3)renderSlots();if(s===5&&msById("confirmBox"))msById("confirmBox").innerHTML=`<strong>Birim:</strong> ${escapeAttr(clinicsList()[parseInt(msById("clinicSelect")?.value||"0",10)]||"")}<br><strong>Doktor:</strong> ${escapeAttr(selectedDoctor)}<br><strong>Saat:</strong> ${selectedSlot!==null?slotNumToHHMM(selectedSlot):"-"}`;updateSummary();}
+function prevStep(){if(currentStep>1)goToStep(currentStep-1);}
+function nextStep(){if(currentStep===1&&(msById("clinicSelect")?.value??"")==="")return showStatus("Birim seçin.",true);if(currentStep===2&&!selectedDoctor)return showStatus("Doktor seçin.",true);if(currentStep===3&&(!selectedDateISO||selectedSlot===null))return showStatus("Tarih ve saat seçin.",true);if(currentStep===4&&(!msById("pFirst")?.value.trim()||(msById("pTc")?.value.length||0)!==11||!msById("kvkkCheck")?.checked))return showStatus("Ad, TC ve KVKK zorunlu.",true);if(currentStep===5)return confirmApp();maxUnlockedStep=Math.max(maxUnlockedStep,currentStep+1);goToStep(currentStep+1);}
+function updateSummary(){const raw=msById("clinicSelect")?.value??"",c=raw!==""?(clinicsList()[parseInt(raw,10)]||"Seçilmedi"):"Seçilmedi",d=allowedDates.find(x=>x.iso===selectedDateISO),sl=selectedSlot!==null?slotNumToHHMM(selectedSlot):"";if(msById("s-clinic"))msById("s-clinic").textContent=c;if(msById("s-doctor"))msById("s-doctor").textContent=selectedDoctor||"Seçilmedi";if(msById("s-datetime"))msById("s-datetime").textContent=d?d.tr+(sl?" • "+sl:""):"Seçilmedi";const p=((msById("pFirst")?.value||"")+" "+(msById("pLast")?.value||"")).trim();if(msById("s-patient"))msById("s-patient").textContent=p||"Girilmedi";msById("stepTrailBox")?.classList.toggle("hidden",currentStep<3);if(msById("trailClinicVal"))msById("trailClinicVal").textContent=c;if(msById("trailDoctorVal"))msById("trailDoctorVal").textContent=selectedDoctor||"-";}
+function confirmApp(){
+  if(!selectedDoctor||!selectedDateISO||selectedSlot===null)return showStatus("Doktor, tarih ve saat seçimi eksik.",true);
+  const aid=(parseInt(localStorage.getItem(K.appSeq)||"5000",10)||5000)+1;
+  try{localStorage.setItem(K.appSeq,String(aid));}catch{}
+  const tc=msById("pTc")?.value.trim()||"",hhmm=slotNumToHHMM(selectedSlot);
+  if(isDoctorSlotBooked(selectedDoctor,selectedDateISO,hhmm))return showStatus("Seçilen saat E-Randevu veya E-Hekim tarafında dolu.",true);
+  const arr=msLoadJ(K.appointments,[]);
+  arr.push({appId:aid,patientId:tcId(tc),tc,patientName:((msById("pFirst")?.value||"")+" "+(msById("pLast")?.value||"")).trim(),clinic:clinicsList()[parseInt(msById("clinicSelect")?.value||"0",10)]||"",doctor:selectedDoctor,dateISO:selectedDateISO,date:allowedDates.find(x=>x.iso===selectedDateISO)?.tr||"",timeHHMM:hhmm,timeSlot:selectedSlot});
+  msSaveJ(K.appointments,arr);renderOnlineWeeklyGrid();
+  showStatus("Poliklinik randevusu oluşturuldu (#"+aid+"). E-Hekim takviminde kilitlendi.");
+  openPatientInfo("appointments");
+}
+function refreshApps(){if(!session)return;const b=msById("appointmentsBody");if(b)b.innerHTML=msLoadJ(K.appointments,[]).map(a=>`<tr><td>#${a.appId}</td><td>${escapeAttr(a.patientName)}</td><td>${escapeAttr(a.tc)}</td><td>${escapeAttr(a.clinic)}</td><td>${escapeAttr(a.doctor)}</td><td>${escapeAttr(a.date)}</td><td>${escapeAttr(a.timeHHMM||slotNumToHHMM(a.timeSlot))}</td><td><button type="button" class="btn-danger" onclick="delApp(${Number(a.appId)})">İptal</button></td></tr>`).join("");}
+function delApp(id){msSaveJ(K.appointments,msLoadJ(K.appointments,[]).filter(a=>a.appId!==id));refreshApps();renderOnlineWeeklyGrid();}
+function refreshPatients(){if(!session)return;const b=msById("patientsBody");if(b)b.innerHTML=msLoadJ(K.appointments,[]).map(a=>`<tr><td>${escapeAttr(a.tc)}</td><td>${escapeAttr(a.patientName)}</td><td>30</td></tr>`).join("");}
+function enqueueWaiting(){const tc=msById("qTc")?.value.trim()||"",n=msById("qName")?.value.trim()||"";if(tc.length!==11||!n)return;const q=msLoadJ(K.queue,[]);q.push({patientId:tcId(tc),tc,name:n,clinic:"Acil Servis"});msSaveJ(K.queue,q);refreshQueue();}
+function dequeueWaiting(){const q=msLoadJ(K.queue,[]);q.shift();msSaveJ(K.queue,q);refreshQueue();}
+function refreshQueue(){const b=msById("queueBody");if(b)b.innerHTML=msLoadJ(K.queue,[]).map((x,i)=>`<tr><td>${i+1}</td><td>${escapeAttr(x.tc||idTc(x.patientId))}</td><td>${escapeAttr(x.name)}</td><td>${escapeAttr(x.clinic)}</td></tr>`).join("");}
+function runSearch(){const q=norm(msById("globalSearchInput")?.value||""),box=msById("searchBox"),res=msById("searchResults");if(!box||!res)return;if(!q)return box.classList.add("hidden");const docs=msLoadJ(K.doctors,[]).filter(d=>norm(d.name).includes(q)||norm(d.clinic).includes(q)).slice(0,4).map(d=>`<div class="result-card"><div><strong>${escapeAttr(d.name)}</strong><div style="color:var(--muted);font-size:.78rem;">${escapeAttr(d.clinic)}</div></div><button type="button" class="btn btn-cyan" style="padding:4px 9px;" data-doc="${escapeAttr(d.name)}" data-idx="${Number(d.clinicIndex)||0}">Randevu</button></div>`);const cls=clinicsList().map((c,i)=>({c,i})).filter(x=>norm(x.c).includes(q)).slice(0,3).map(x=>`<div class="result-card"><div><strong>${escapeAttr(x.c)}</strong><div style="color:var(--muted);font-size:.78rem;">Tıbbi Birim</div></div><button type="button" class="btn btn-light" style="padding:4px 9px;" onclick="clearSearch();openClinicDetail(${x.i});">İncele</button></div>`);box.classList.remove("hidden");res.innerHTML=[...docs,...cls].join("")||"<div style='color:var(--muted);'>Sonuç bulunamadı.</div>";res.querySelectorAll("button[data-doc]").forEach(btn=>btn.addEventListener("click",()=>{clearSearch();goClinicDoctor(parseInt(btn.getAttribute("data-idx")||"0",10),btn.getAttribute("data-doc")||"");}));}
+function getAutocompleteSuggestions(q){const s=norm(q);if(s.length<2)return[];const out=[];clinicsList().forEach((c,i)=>{if(norm(c).includes(s))out.push({label:c,action:()=>openClinicDetail(i)});});msLoadJ(K.doctors,[]).forEach(d=>{if(norm(d.name).includes(s))out.push({label:d.name,action:()=>goClinicDoctor(Number(d.clinicIndex)||0,d.name)});});return out.slice(0,5);}
+function renderAutocomplete(inId,listId){const inp=msById(inId),list=msById(listId);if(!inp||!list)return;const items=getAutocompleteSuggestions(inp.value);if(!items.length){list.classList.add("hidden");return;}list.classList.remove("hidden");list.innerHTML=items.map(it=>`<div class="autocomplete-item">${escapeAttr(it.label)}</div>`).join("");list.querySelectorAll(".autocomplete-item").forEach((el,i)=>el.addEventListener("mousedown",e=>{e.preventDefault();inp.value=items[i].label;clearSearch();items[i].action();}));}
+function clearSearch(){const inp=msById("globalSearchInput");if(inp)inp.value="";msById("searchBox")?.classList.add("hidden");msById("globalAutocomplete")?.classList.add("hidden");}
+function setAuthTab(tab){["login","register","doctor"].forEach(t=>{msById("authTab-"+t)?.classList.toggle("active",t===tab);msById("authPane-"+t)?.classList.toggle("hidden",t!==tab);});}
+function openAuthModal(tab="login"){setAuthTab(tab);msById("authModal")?.classList.remove("hidden");setTimeout(()=>msById(tab==="doctor"?"docAuthEmail":tab==="register"?"regName":"authEmail")?.focus(),0);}
+function closeAuthModal(){pendingView=null;msById("authModal")?.classList.add("hidden");}
+async function submitRegister(){
+  const name=msById("regName")?.value.trim()||"",email=norm(msById("regEmail")?.value||""),pass=msById("regPassword")?.value||"";
+  if(!name||!email||pass.length<6)return showStatus("Ad soyad, e-posta ve en az 6 karakter şifre girin.",true);
+  const users=msLoadJ(K.users,[]);if(users.some(u=>norm(u.email)===email))return showStatus("Bu e-posta zaten kayıtlı.",true);
+  const c=await hashP(pass);users.push({name,email,passwordSalt:c.salt,passwordHash:c.hash});msSaveJ(K.users,users);
+  session={role:"user",name,email,exp:Date.now()+8*3600*1000};msSaveJ(K.session,session);
+  const t=pendingView||"home";msById("authModal")?.classList.add("hidden");pendingView=null;restoreSession();switchView(t);showStatus("Hesap oluşturuldu ve giriş yapıldı.");
+}
+async function submitLogin(mode="any"){
+  const e=norm((mode==="doctor"?msById("docAuthEmail")?.value:msById("authEmail")?.value)||"");
+  const p=(mode==="doctor"?msById("docAuthPassword")?.value:msById("authPassword")?.value)||"";
+  const ad=msLoadJ(K.admin,null);
+  if(mode!=="doctor"&&ad&&norm(ad.email)===e&&await verifyP(p,ad)){const t=pendingView||"adminPanel";session={role:"admin",email:ad.email,exp:Date.now()+8*3600*1000};msSaveJ(K.session,session);msById("authModal")?.classList.add("hidden");pendingView=null;restoreSession();switchView(t);return;}
+  const doc=msLoadJ(K.doctors,[]).find(d=>norm(d.email)===e);
+  if(doc&&await verifyP(p,doc)){const t=(pendingView==="eHekim"||mode==="doctor")?"eHekim":(pendingView||"doctorPanel");session={role:"doctor",email:doc.email,doctorName:doc.name,exp:Date.now()+8*3600*1000};msSaveJ(K.session,session);msById("authModal")?.classList.add("hidden");pendingView=null;restoreSession();switchView(t);return;}
+  const usr=msLoadJ(K.users,[]).find(u=>norm(u.email)===e);
+  if(mode!=="doctor"&&usr&&await verifyP(p,usr)){const t=pendingView||"home";session={role:"user",name:usr.name,email:usr.email,exp:Date.now()+8*3600*1000};msSaveJ(K.session,session);msById("authModal")?.classList.add("hidden");pendingView=null;restoreSession();switchView(t);return;}
+  showStatus("Giriş hatalı.",true);
+}
+function logout(){session=null;pendingView=null;try{localStorage.removeItem(K.session);}catch{}restoreSession();switchView("home");}
+function restoreSession(){const st=msLoadJ(K.session,null);session=st&&st.exp>Date.now()?st:null;const ok=Boolean(session);if(msById("roleBadge"))msById("roleBadge").textContent=ok?(session.doctorName||session.name||session.role):"Misafir";msById("loginOpenBtn")?.classList.toggle("hidden",ok);msById("logoutBtn")?.classList.toggle("hidden",!ok);msById("nav-doctorPanel")?.classList.toggle("hidden",session?.role!=="doctor");msById("nav-adminPanel")?.classList.toggle("hidden",session?.role!=="admin");}
+function refreshDoc(){if(!session?.doctorName)return;const b=msById("doctorOnlineBody");if(!b)return;const list=msLoadJ(K.onlineApps,[]).filter(a=>a.doctor===session.doctorName);b.innerHTML=list.length?list.map(a=>`<tr><td>#${a.appId}</td><td>${escapeAttr(a.day)}</td><td>${escapeAttr(a.time)}</td><td>${escapeAttr(a.patientName)}</td><td>${escapeAttr(a.tc)}</td><td><button type="button" class="btn-danger" onclick="delOnlineApp(${Number(a.appId)})">İptal</button></td></tr>`).join(""):`<tr><td colspan="6" style="color:var(--muted);">Online randevu yok.</td></tr>`;}
+async function addDoctorByAdmin(){const c=await hashP("Doc#999!Medeniyet2026"),docs=msLoadJ(K.doctors,[]),name=msById("newDocName")?.value.trim()||"",idx=parseInt(msById("newDocClinic")?.value||"0",10),email=norm(msById("newDocEmail")?.value||"");if(!name||!email)return showStatus("Doktor adı ve e-posta zorunlu.",true);docs.push({docId:Date.now()%100000,name,clinicIndex:idx,clinic:clinicsList()[idx]||"",seniority:5,email,passwordSalt:c.salt,passwordHash:c.hash});msSaveJ(K.doctors,docs);refreshAdmin();showStatus("Doktor eklendi.");}
+function refreshAdmin(){const b=msById("adminDoctorsBody");if(b)b.innerHTML=msLoadJ(K.doctors,[]).map(d=>`<tr><td>#${d.docId}</td><td>${escapeAttr(d.name)}</td><td>${escapeAttr(d.clinic)}</td><td>${escapeAttr(d.email)}</td><td><button type="button" class="btn-danger" onclick="remDoc(${Number(d.docId)})">Çıkar</button></td></tr>`).join("");}
+function remDoc(id){msSaveJ(K.doctors,msLoadJ(K.doctors,[]).filter(d=>d.docId!==id));refreshAdmin();}
+function applyUrlNavigation(){
+  const p=new URLSearchParams(location.search);
+  const view=p.get("view");
+  const clinicIdx=p.get("clinicIndex");
+  const doc=p.get("doctor");
+  const step=parseInt(p.get("step")||"0",10);
+  if(clinicIdx!==null&&clinicIdx!==""){
+    const idx=Math.max(0,parseInt(clinicIdx,10)||0);
+    if(doc){goClinicDoctor(idx,doc);if(step>=1&&step<=5){maxUnlockedStep=Math.max(maxUnlockedStep,step);goToStep(step);}return;}
+    if(view==="wizard"||step>=2){goClinic(idx);if(step>=1&&step<=5){maxUnlockedStep=Math.max(maxUnlockedStep,step);goToStep(step);}return;}
+    openClinicDetail(idx);
+    return;
+  }
+  if(view){if(view==="clinicDetail")openClinicDetail(activeClinicIdx||0);else switchView(view);}
+}
+function bindEnterShortcuts(){
+  msById("globalSearchInput")?.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){e.preventDefault();const first=document.querySelector("#globalAutocomplete .autocomplete-item");if(first)first.dispatchEvent(new MouseEvent("mousedown",{bubbles:true}));else runSearch();}
+  });
+  ["qTc","qName"].forEach(id=>msById(id)?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();enqueueWaiting();}}));
+  ["newDocName","newDocEmail"].forEach(id=>msById(id)?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addDoctorByAdmin();}}));
+  ["onlinePatientName","onlinePatientTc"].forEach(id=>msById(id)?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();confirmOnlineAppointment();}}));
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){toggleMobileDrawer(false);return;}
+    if(e.key!=="Enter")return;
+    const tag=(e.target?.tagName||"").toLowerCase();
+    if(tag==="textarea"||e.target?.closest("form")||e.target?.closest("#authModal:not(.hidden)"))return;
+    if(!msById("view-wizard")?.classList.contains("hidden")){
+      e.preventDefault();
+      nextStep();
+    }
+  });
+}
+document.addEventListener("DOMContentLoaded",async()=>{try{await initStores();populateAll();restoreSession();bindEnterShortcuts();applyUrlNavigation();}catch(err){showStatus("Başlatma hatası: "+(err?.message||err),true);}});
