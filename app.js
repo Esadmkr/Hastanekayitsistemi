@@ -27,7 +27,21 @@ const clinicsList=()=>Array.isArray(window.MS_CLINICS)&&window.MS_CLINICS.length
 const doctorsSeed=()=>Array.isArray(window.MS_DOCTORS)?window.MS_DOCTORS:[];
 const slotNumToHHMM=s=>String(Math.floor(Number(s)/100)).padStart(2,"0")+":"+String(Number(s)%100).padStart(2,"0");
 const escapeAttr=s=>String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-function toggleMobileDrawer(force){const el=msById("mobileDrawer");if(!el)return;const open=typeof force==="boolean"?force:el.classList.contains("hidden");el.classList.toggle("hidden",!open);}
+
+function toggleMobileDrawer(force){
+  const drawer=document.querySelector(".ms-drawer"),backdrop=document.querySelector(".ms-drawer-backdrop");
+  if(drawer&&backdrop){
+    const open=typeof force==="boolean"?force:!drawer.classList.contains("open");
+    drawer.classList.toggle("open",open);
+    backdrop.classList.toggle("open",open);
+    return;
+  }
+  const el=msById("mobileDrawer");
+  if(!el)return;
+  const open=typeof force==="boolean"?force:el.classList.contains("hidden");
+  el.classList.toggle("hidden",!open);
+}
+
 function fallbackHash(p,saltHex){
   const str=saltHex+":"+p;let h1=2166136261,h2=0x811c9dc5;
   for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1^=c;h1=Math.imul(h1,16777619);h2^=c;h2=Math.imul(h2,2246822519);}
@@ -65,7 +79,7 @@ function setPatientTab(tab){pendingPatientTab=tab;const isApps=tab==="appointmen
 function buildClinicFaq(name){
   const info=CLINIC_INFO[name]||{desc:`${name} birimi, uzman hekim kadrosuyla tanı, tedavi ve izlem hizmeti sunar.`,scope:"Klinik muayene, tetkik koordinasyonu ve düzenli kontrol süreçleri yürütülür."};
   return[
-    {id:"faq-1",num:"01",q:`${name} Nedir?`,p:[`${name}, ${info.desc} Medeniyet Sağlık kampüsünde güncel tıbbi kılavuzlara ve multidisipliner hasta güvenliği standartlarına uygun olarak yapılandırılmıştır.`,]},
+    {id:"faq-1",num:"01",q:`${name} Nedir?`,p:[`${name}, ${info.desc} Medeniyet Sağlık kampüsünde güncel tıbbi kılavuzlara ve multidisipliner hasta güvenliği standartlarına uygun olarak yapılandırılmıştır.`]},
     {id:"faq-2",num:"02",q:`${name} Neye Bakar?`,p:[`Birimimiz ${info.scope} İlk muayenede ayrıntılı anamnez alınır, gerekli görülürse ilgili branşlarla konsültasyon planlanır.`]},
     {id:"faq-3",num:"03",q:`${name} Hastalıkları Nelerdir?`,p:[`${name} kapsamında doğumsal, edinsel, enflamatuvar, metabolik ve dejeneratif tablolar ele alınır.`]},
     {id:"faq-4",num:"04",q:`${name} Belirtileri Nelerdir?`,p:[`Uzayan ağrı, fonksiyon kısıtlılığı, tekrarlayan şikayetler veya laboratuvar sapmaları ${name} değerlendirmesi gerektirir.`]},
@@ -100,7 +114,7 @@ function switchView(v){
   msById("nav-patientInfoGroup")?.classList.toggle("active",v==="patientInfo");
   msById("stepperFooter")?.classList.toggle("hidden",v!=="wizard");
   if(v==="clinicDetail")renderClinicDetail(activeClinicIdx);
-  if(v==="eHekim")renderOnlineAppointments();
+  if(v==="eHekim"){renderOnlineWeeklyGrid();renderOnlineAppointments();}
   if(v==="wizard")goToStep(currentStep||1);
   if(v==="patientInfo")setPatientTab(pendingPatientTab||"appointments");
   if(v==="queue")refreshQueue();
@@ -263,7 +277,17 @@ async function submitLogin(mode="any"){
   showStatus("Giriş hatalı.",true);
 }
 function logout(){session=null;pendingView=null;try{localStorage.removeItem(K.session);}catch{}restoreSession();switchView("home");}
-function restoreSession(){const st=msLoadJ(K.session,null);session=st&&st.exp>Date.now()?st:null;const ok=Boolean(session);if(msById("roleBadge"))msById("roleBadge").textContent=ok?(session.doctorName||session.name||session.role):"Misafir";msById("loginOpenBtn")?.classList.toggle("hidden",ok);msById("logoutBtn")?.classList.toggle("hidden",!ok);msById("nav-doctorPanel")?.classList.toggle("hidden",session?.role!=="doctor");msById("nav-adminPanel")?.classList.toggle("hidden",session?.role!=="admin");}
+function restoreSession(){
+  const st=msLoadJ(K.session,null);
+  session=st&&st.exp>Date.now()?st:null;
+  const ok=Boolean(session);
+  if(msById("roleBadge"))msById("roleBadge").textContent=ok?(session.doctorName||session.name||session.role):"Misafir";
+  const loginBtn=msById("loginOpenBtn");
+  if(loginBtn){loginBtn.innerHTML="👤 Giriş Yap";loginBtn.classList.toggle("hidden",ok);}
+  msById("logoutBtn")?.classList.toggle("hidden",!ok);
+  msById("nav-doctorPanel")?.classList.toggle("hidden",session?.role!=="doctor");
+  msById("nav-adminPanel")?.classList.toggle("hidden",session?.role!=="admin");
+}
 function refreshDoc(){if(!session?.doctorName)return;const b=msById("doctorOnlineBody");if(!b)return;const list=msLoadJ(K.onlineApps,[]).filter(a=>a.doctor===session.doctorName);b.innerHTML=list.length?list.map(a=>`<tr><td>#${a.appId}</td><td>${escapeAttr(a.day)}</td><td>${escapeAttr(a.time)}</td><td>${escapeAttr(a.patientName)}</td><td>${escapeAttr(a.tc)}</td><td><button type="button" class="btn-danger" onclick="delOnlineApp(${Number(a.appId)})">İptal</button></td></tr>`).join(""):`<tr><td colspan="6" style="color:var(--muted);">Online randevu yok.</td></tr>`;}
 async function addDoctorByAdmin(){const c=await hashP("Doc#999!Medeniyet2026"),docs=msLoadJ(K.doctors,[]),name=msById("newDocName")?.value.trim()||"",idx=parseInt(msById("newDocClinic")?.value||"0",10),email=norm(msById("newDocEmail")?.value||"");if(!name||!email)return showStatus("Doktor adı ve e-posta zorunlu.",true);docs.push({docId:Date.now()%100000,name,clinicIndex:idx,clinic:clinicsList()[idx]||"",seniority:5,email,passwordSalt:c.salt,passwordHash:c.hash});msSaveJ(K.doctors,docs);refreshAdmin();showStatus("Doktor eklendi.");}
 function refreshAdmin(){const b=msById("adminDoctorsBody");if(b)b.innerHTML=msLoadJ(K.doctors,[]).map(d=>`<tr><td>#${d.docId}</td><td>${escapeAttr(d.name)}</td><td>${escapeAttr(d.clinic)}</td><td>${escapeAttr(d.email)}</td><td><button type="button" class="btn-danger" onclick="remDoc(${Number(d.docId)})">Çıkar</button></td></tr>`).join("");}

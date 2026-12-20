@@ -65,6 +65,7 @@ body{margin:0;background:var(--bg);color:var(--text);padding-bottom:92px;font-si
 .weekly-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:12px;}
 .day-col{border:1px solid var(--border);border-radius:12px;padding:10px;background:#fafdfe;min-width:0;}
 .day-title{font-weight:800;font-size:.84rem;color:var(--navy);margin-bottom:6px;text-align:center;}
+.day-leave-tag{padding:10px 6px;border-radius:8px;background:#f1f5f9;color:#64748b;font-size:.78rem;font-weight:700;text-align:center;}
 .slot-pill{width:100%;margin-bottom:5px;padding:6px 4px;border-radius:8px;border:1px solid #99f6e4;background:#fff;color:var(--cyan-deep);font-size:.78rem;font-weight:700;cursor:pointer;}
 .slot-pill.selected{background:var(--indigo);color:#fff;border-color:var(--indigo);}
 .slot-pill.booked{background:#e2e8f0;color:#64748b;border-color:#cbd5e1;cursor:not-allowed;}
@@ -126,7 +127,7 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
 .auth-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--cyan-soft);padding:5px;border-radius:12px;margin-bottom:14px;}
 .auth-tab{border:none;background:transparent;padding:8px;border-radius:9px;font-weight:700;font-size:.82rem;color:var(--muted);cursor:pointer;}
 .auth-tab.active{background:#fff;color:var(--navy);}
-@media (max-width:1100px){.nav-links{display:none;}.weekly-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (max-width:1100px){.weekly-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media (max-width:960px){.hero-grid,.unit-grid,.clinic-layout,.wizard-card,.datetime-layout,.route-grid,.map-strip{grid-template-columns:1fr;}.clinic-toc{position:static;}.wizard-side{display:none;}.quick-grid,.img-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media (max-width:640px){.quick-grid,.img-grid,.stats-grid,.row-2,.row-3,.date-cards,.weekly-grid{grid-template-columns:1fr;}.slots{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
@@ -138,7 +139,10 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);}th{back
     <span onclick="runSearch()">🔍</span>
     <div id="globalAutocomplete" class="autocomplete-list hidden"></div>
   </div>
-  <div class="topbar-status"><span id="roleBadge">Misafir</span> · WASM Hazır</div>
+  <div class="topbar-right">
+    <a class="topbar-phone" href="tel:4440540">📞 444 0 540</a>
+    <div class="topbar-status"><span id="roleBadge">Misafir</span> · WASM Hazır</div>
+  </div>
 </div></div>
 
 <header class="navbar"><div class="container navbar-inner">

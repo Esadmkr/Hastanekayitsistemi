@@ -1,4 +1,5 @@
 (function () {
+  const topbarInner = document.querySelector(".topbar-inner");
   const navbarInner = document.querySelector(".navbar-inner");
   if (!navbarInner) return;
 
@@ -12,9 +13,55 @@
 
   const cta = navbarInner.querySelector(".cta-group") || navbarInner;
   const loginBtn =
-    cta.querySelector("#loginOpenBtn") ||
+    document.querySelector("#loginOpenBtn") ||
     cta.querySelector(".nav-login-btn") ||
     cta.querySelector(".btn-login-unified");
+  const logoutBtn = document.querySelector("#logoutBtn");
+
+  if (topbarInner) {
+    let right = topbarInner.querySelector(".topbar-right");
+    if (!right) {
+      right = document.createElement("div");
+      right.className = "topbar-right";
+      const status = topbarInner.querySelector(".topbar-status");
+      if (status) right.appendChild(status);
+      topbarInner.appendChild(right);
+    }
+
+    if (!right.querySelector(".topbar-phone")) {
+      const phone = document.createElement("a");
+      phone.className = "topbar-phone";
+      phone.href = "tel:4440540";
+      phone.textContent = "📞 444 0 540";
+      right.prepend(phone);
+    }
+
+    let authSlot = right.querySelector(".topbar-auth-slot");
+    if (!authSlot) {
+      authSlot = document.createElement("div");
+      authSlot.className = "topbar-auth-slot";
+      right.appendChild(authSlot);
+    }
+
+    const syncAuthPlacement = () => {
+      const isMobile = window.innerWidth <= 960;
+      const target = isMobile ? cta : authSlot;
+      if (loginBtn && loginBtn.parentElement !== target) {
+        if (isMobile) {
+          const quick = cta.querySelector(".ms-mobile-quick");
+          cta.insertBefore(loginBtn, quick ? quick.nextSibling : null);
+        } else {
+          authSlot.prepend(loginBtn);
+        }
+      }
+      if (logoutBtn && logoutBtn.parentElement !== target) {
+        target.appendChild(logoutBtn);
+      }
+    };
+
+    syncAuthPlacement();
+    window.addEventListener("resize", syncAuthPlacement);
+  }
 
   if (!cta.querySelector(".nav-e-group")) {
     const eGroup = document.createElement("div");
@@ -81,6 +128,7 @@
       '<a class="ms-drawer-item" href="kurumsal.html">Kurumsal</a>' +
       '<a class="ms-drawer-item" href="index.html?view=queue">Kuyruk</a>' +
       '<a class="ms-drawer-item" href="index.html?view=route">Hastane Rotası</a>' +
+      '<a class="ms-drawer-item" href="tel:4440540">📞 444 0 540</a>' +
       "</div>";
     document.body.appendChild(drawer);
   }
