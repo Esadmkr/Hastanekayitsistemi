@@ -22,15 +22,17 @@ body{margin:0;background:var(--bg);color:var(--text);padding-bottom:96px;font-si
 .nav-links{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:.92rem;font-weight:600;color:var(--muted);}
 .nav-links a{text-decoration:none;color:inherit;cursor:pointer;padding:5px 0;border-bottom:2.5px solid transparent;transition:color .15s,border-color .15s;}
 .nav-links a.active,.nav-links a:hover{color:var(--cyan-deep);border-bottom-color:var(--cyan);}
-.btn{border:none;border-radius:9px;padding:9px 15px;font-weight:700;font-size:.86rem;cursor:pointer;text-decoration:none;display:inline-block;transition:transform .12s,box-shadow .15s,background .15s,filter .15s;}
-.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(.96);box-shadow:0 4px 12px rgba(14,116,144,.18);}
+.btn{border:none;border-radius:9px;padding:9px 15px;font-weight:700;font-size:.86rem;cursor:pointer;text-decoration:none;display:inline-block;transition:transform .12s,box-shadow .15s,background .15s,color .15s,filter .15s;}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(14,116,144,.18);}
 .btn:active:not(:disabled){transform:translateY(0);}
 .btn-cyan{background:var(--cyan);color:#fff;}
+.btn-cyan:hover:not(:disabled){background:#0891b2;color:#fff;}
 .btn-navy{background:var(--cyan-deep);color:#fff;}
+.btn-navy:hover:not(:disabled){background:#0b2545;color:#fff;}
 .btn-light{background:var(--cyan-soft);color:var(--cyan-deep);border:1px solid var(--cyan-tint);}
-.btn-light:hover:not(:disabled){background:var(--cyan-tint);}
+.btn-light:hover:not(:disabled){background:var(--cyan-tint);color:var(--navy);}
 .btn-danger{background:#fef2f2;color:var(--danger);border:1px solid #fecaca;padding:6px 11px;border-radius:8px;font-weight:700;cursor:pointer;font-size:.82rem;}
-.btn-danger:hover{background:#fee2e2;}
+.btn-danger:hover{background:#fee2e2;color:#991b1b;}
 #statusBar{width:95%;max-width:1480px;margin:12px auto 0;padding:11px 16px;border-radius:10px;font-size:.92rem;font-weight:600;display:none;}
 #statusBar.ok{display:block;background:#ecfeff;color:var(--cyan-deep);border:1px solid #67e8f9;}
 #statusBar.err{display:block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;}
@@ -42,15 +44,21 @@ body{margin:0;background:var(--bg);color:var(--text);padding-bottom:96px;font-si
 .hero-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:24px;align-items:center;}
 .hero h1{margin:0 0 10px;font-size:clamp(1.75rem,3vw,2.6rem);line-height:1.15;}
 .quick-grid{margin-top:-38px;position:relative;z-index:10;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:16px;overflow:hidden;box-shadow:0 12px 28px rgba(11,37,69,.12);}
-.q-card{padding:20px 22px;color:#fff;cursor:pointer;display:flex;flex-direction:column;gap:5px;font-size:.92rem;transition:filter .15s,transform .15s;}
-.q-card:hover{filter:brightness(1.08);transform:translateY(-2px);}
+.q-card{padding:24px 22px;color:#fff;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:14px;font-size:.92rem;text-decoration:none;transition:background .2s,transform .18s,box-shadow .2s,filter .2s;}
+.q-card small{opacity:.9;line-height:1.4;}
+.q-card .q-btn{margin-top:4px;align-self:flex-start;padding:9px 16px;border-radius:8px;border:1.5px solid rgba(255,255,255,.75);background:transparent;color:#fff;font-weight:700;font-size:.86rem;display:inline-flex;align-items:center;gap:6px;transition:background .2s,border-color .2s,color .2s,transform .18s;}
+.q-card:hover{background:#3b49b8;transform:translateY(-3px);box-shadow:0 16px 32px rgba(28,36,108,.28);filter:saturate(1.15);}
+.q-card:hover .q-btn{background:#22d3b6;border-color:#22d3b6;color:#fff;transform:translateX(2px);}
 .q-1{background:#0891b2;}.q-2{background:#1d4ed8;}.q-3{background:#0f766e;}.q-4{background:#0b2545;}
 .block{padding:30px 0;}
 .unit-grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start;}
 .panel,.section-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:22px;min-width:0;}
-.img-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
-.img-card{background:linear-gradient(160deg,#0b2545,#0891b2);color:#fff;border-radius:13px;padding:16px;min-height:106px;display:flex;align-items:flex-end;font-weight:700;font-size:.9rem;cursor:pointer;transition:transform .15s,filter .15s;}
-.img-card:hover{transform:translateY(-3px);filter:brightness(1.06);}
+.img-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
+.img-card{position:relative;overflow:hidden;background:#1e293b;color:#fff;border-radius:16px;min-height:142px;display:flex;align-items:flex-end;font-weight:800;font-size:1rem;cursor:pointer;border:1px solid var(--border);transition:transform .15s,box-shadow .15s;}
+.img-card img.card-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0;filter:saturate(.68) contrast(.93) brightness(.96);}
+.img-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(248,250,252,.04) 22%,rgba(15,23,42,.74) 100%);z-index:1;}
+.img-card span{position:relative;z-index:2;padding:14px 16px;width:100%;text-shadow:0 1px 6px rgba(0,0,0,.55);}
+.img-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(11,37,69,.14);}
 .stats-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;}
 .stat-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center;}
 .stat-num{font-size:1.5rem;font-weight:800;color:var(--navy);}
@@ -78,24 +86,33 @@ body{margin:0;background:var(--bg);color:var(--text);padding-bottom:96px;font-si
 .doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:13px;}
 .doc-card{border:1.5px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s,transform .12s,box-shadow .15s;}
 .doc-card:hover{border-color:var(--cyan);background:#f0fdff;transform:translateY(-2px);box-shadow:0 6px 16px rgba(8,145,178,.1);}
+.doc-card:hover strong,.doc-card.selected strong{color:var(--navy);}
 .doc-card.selected{border-color:var(--cyan-deep);background:var(--cyan-soft);box-shadow:inset 0 0 0 1.5px var(--cyan-deep);}
 .datetime-layout{display:grid;grid-template-columns:1fr 1.65fr;gap:14px;align-items:start;}
 .date-panel-title{font-weight:800;color:var(--cyan-deep);margin-bottom:10px;font-size:.95rem;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
 .date-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
-.date-card{border:1.5px solid var(--border);border-radius:11px;padding:8px 5px;text-align:center;background:#fff;cursor:pointer;min-width:0;transition:border-color .15s,background .15s,transform .12s;}
+.date-card{border:1.5px solid var(--border);border-radius:11px;padding:8px 5px;text-align:center;background:#fff;cursor:pointer;min-width:0;transition:border-color .15s,background .15s,color .15s,transform .12s;}
 .date-card:hover{border-color:var(--cyan);background:#f0fdff;transform:translateY(-1px);}
+.date-card:hover .date-day,.date-card.selected .date-day{color:var(--navy);}
 .date-card.selected{border-color:var(--cyan-deep);background:var(--cyan-soft);box-shadow:inset 0 0 0 1.5px var(--cyan-deep);}
+.date-card.selected:hover .date-num{color:var(--cyan-deep);}
 .date-day{font-weight:800;font-size:.84rem;}.date-num{font-size:.78rem;color:var(--muted);margin-top:2px;font-weight:600;}
 .session-card{border:1px solid var(--border);border-radius:14px;padding:12px;background:#fafdfe;margin-bottom:12px;min-width:0;}
 .session-title{font-weight:800;color:var(--cyan-deep);font-size:.92rem;margin-bottom:9px;}
 .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
-.slot-btn{width:100%;min-width:0;padding:7px 3px;border-radius:9px;border:1.5px solid #99f6e4;background:#fff;color:var(--cyan-deep);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:border-color .15s,background .15s,color .15s,transform .12s;}
-.slot-btn:hover:not(:disabled){border-color:var(--cyan-dark);background:#e6fffa;transform:translateY(-1px);}
+.slot-btn{width:100%;min-width:0;padding:7px 3px;border-radius:9px;border:1.5px solid #99f6e4;background:#fff;color:var(--cyan-deep);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:border-color .15s,background .15s,color .15s,transform .12s,box-shadow .15s;}
+.slot-btn:hover:not(:disabled){border-color:var(--cyan-dark);background:#e6fffa;color:var(--navy);transform:translateY(-1px);}
+.slot-btn:hover:not(:disabled) span{color:var(--ok);}
 .slot-btn strong{font-size:.84rem;line-height:1.15;white-space:nowrap;}
 .slot-btn span{font-size:.69rem;color:var(--ok);font-weight:700;line-height:1.15;white-space:nowrap;}
-.slot-btn.selected{background:var(--cyan-deep);border-color:var(--cyan-deep);color:#fff;}
+.slot-btn.selected{background:var(--cyan-deep);border-color:var(--cyan-deep);color:#fff;box-shadow:0 6px 16px rgba(14,116,144,.24);}
+.slot-btn.selected strong{color:#fff;}
 .slot-btn.selected span{color:#cffafe;}
+.slot-btn.selected:hover:not(:disabled){background:#0b2545;border-color:#0b2545;color:#fff;transform:translateY(-1px);}
+.slot-btn.selected:hover:not(:disabled) strong{color:#fff;}
+.slot-btn.selected:hover:not(:disabled) span{color:#a5f3fc;}
 .slot-btn:disabled{background:#f8fafc;border-color:#e2e8f0;color:#94a3b8;cursor:not-allowed;}
+.slot-btn:disabled span{color:#94a3b8;}
 table{width:100%;border-collapse:collapse;min-width:620px;font-size:.9rem;}
 .table-wrap{overflow-x:auto;}
 th,td{text-align:left;padding:10px;border-bottom:1px solid var(--border);}
@@ -154,10 +171,10 @@ tbody tr:hover{background:#f4fbfc;}
       <div class="panel" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.24);"><div><strong>21</strong> Tıbbi Birim</div><div><strong>49</strong> Uzman Hekim</div><div><strong>15 Gün</strong> Randevu Takvimi</div></div>
     </div></section>
     <div class="quick-grid">
-      <div class="q-card q-1" onclick="switchView('wizard')"><strong>E-RANDEVU</strong><small>Sayfadan kopmadan randevu al.</small></div>
-      <a class="q-card q-2" href="hekimlerimiz.html" style="text-decoration:none;"><strong>HEKİMLERİMİZ</strong><small>Özgeçmiş incele ve randevu al.</small></a>
-      <a class="q-card q-3" href="kurumsal.html" style="text-decoration:none;"><strong>KURUMSAL</strong><small>Vizyon, misyon ve iletişim.</small></a>
-      <div class="q-card q-4" onclick="switchView('route')"><strong>HASTANE ROTASI</strong><small>Kampüs içi en kısa yol.</small></div>
+      <div class="q-card q-1" onclick="switchView('wizard')"><div><strong>E-RANDEVU</strong><br><small>Sayfadan kopmadan randevu al.</small></div><span class="q-btn">→ Görüntüle</span></div>
+      <a class="q-card q-2" href="hekimlerimiz.html"><div><strong>HEKİMLERİMİZ</strong><br><small>Özgeçmiş incele ve randevu al.</small></div><span class="q-btn">→ Görüntüle</span></a>
+      <a class="q-card q-3" href="kurumsal.html"><div><strong>KURUMSAL</strong><br><small>Vizyon, misyon ve iletişim.</small></div><span class="q-btn">→ Görüntüle</span></a>
+      <div class="q-card q-4" onclick="switchView('route')"><div><strong>HASTANE ROTASI</strong><br><small>Kampüs içi en kısa yol.</small></div><span class="q-btn">→ Görüntüle</span></div>
     </div>
     <section class="block"><div class="unit-grid">
       <div class="panel"><h3 style="margin:0 0 10px;color:var(--navy);">Tıbbi Birimler</h3><div class="field"><select id="homeClinicSelect"></select></div><button class="btn btn-cyan" style="width:100%;" onclick="goHomeClinic()">Randevu Al</button></div>
@@ -257,7 +274,55 @@ async function initStores(){if(!loadJ(K.admin,null)){const c=await hashP("Admin#
 function restoreWasm(){loadJ(K.appointments,[]).forEach(a=>{const pid=a.patientId||tcId(a.tc||"00000000000");Module.ccall("wasm_add_patient","number",["number","string","number"],[pid,a.patientName,30]);Module.ccall("wasm_add_appointment","number",["number","number","string","string","string","number"],[a.appId,pid,a.clinic,a.doctor,a.date,a.timeSlot]);});loadJ(K.queue,[]).forEach(q=>Module.ccall("wasm_enqueue_waiting","number",["number","string","string","number"],[q.patientId||tcId(q.tc||"00000000000"),q.name,q.clinic,q.priority||1]));}
 function showStatus(msg,err=false){const el=document.getElementById("statusBar");el.textContent=msg;el.className=err?"err":"ok";}
 function switchView(v){if(v==="doctorsView"){location.href="hekimlerimiz.html";return;}if(v==="route"&&!session){pendingView="route";return openAuthModal();}if(v==="adminPanel"&&session?.role!=="admin"){pendingView="adminPanel";return openAuthModal();}if(v==="doctorPanel"&&session?.role!=="doctor"){pendingView="doctorPanel";return openAuthModal();}["home","wizard","appointments","patients","queue","route","doctorPanel","adminPanel"].forEach(id=>{document.getElementById("view-"+id).classList.toggle("hidden",id!==v);document.getElementById("nav-"+id)?.classList.toggle("active",id===v);});document.getElementById("stepperFooter").classList.toggle("hidden",v!=="wizard");if(v==="appointments")refreshApps();if(v==="patients")refreshPatients();if(v==="queue")refreshQueue();if(v==="doctorPanel")refreshDoc();if(v==="adminPanel")refreshAdmin();}
-function populateAll(){const opts=MS_CLINICS.map((c,i)=>`<option value="${i}">${c}</option>`).join("");["homeClinicSelect","clinicSelect","newDocClinic"].forEach(id=>document.getElementById(id).innerHTML=opts);document.getElementById("featuredClinics").innerHTML=[0,6,13,15,17,18,14,11].map(i=>`<div class="img-card" onclick="goClinic(${i})">${MS_CLINICS[i]}</div>`).join("");const nOpts=currentNodes.map((n,i)=>`<option value="${i}">${n}</option>`).join("");document.getElementById("srcNode").innerHTML=nOpts;document.getElementById("dstNode").innerHTML=nOpts;buildDates();loadDoctors();}
+function assetCandidates(file){
+  const clean=String(file||"").replace(/^(\.\/|assets\/|img\/)/i,"");
+  const base=clean.replace(/\.[^.]+$/,"");
+  const noSpace=base.replace(/\s+/g,"");
+  const bases=[base];
+  if(noSpace!==base)bases.push(noSpace);
+  const exts=["webp","jpeg","jpg","png"];
+  const list=[];
+  const origExt=(clean.match(/\.([^.]+)$/)||[])[1];
+  if(origExt)list.push("img/"+clean);
+  for(const b of bases){
+    for(const ext of exts){
+      const p=`img/${b}.${ext}`;
+      if(!list.includes(p))list.push(p);
+    }
+  }
+  return list.map(p=>encodeURI(p));
+}
+function attachBgFallback(imgEl,candidates,idx=0){
+  if(idx>=candidates.length){imgEl.remove();return;}
+  imgEl.onerror=()=>attachBgFallback(imgEl,candidates,idx+1);
+  imgEl.src=candidates[idx];
+}
+function populateAll(){
+  const opts=MS_CLINICS.map((c,i)=>`<option value="${i}">${c}</option>`).join("");
+  ["homeClinicSelect","clinicSelect","newDocClinic"].forEach(id=>document.getElementById(id).innerHTML=opts);
+  const featured=(typeof MS_FEATURED_CLINICS!=="undefined")?MS_FEATURED_CLINICS:[
+    {idx:0,img:"img/images.jpeg"},
+    {idx:6,img:"img/images (1).jpeg"},
+    {idx:13,img:"img/images (2).jpeg"},
+    {idx:15,img:"img/images.webp"},
+    {idx:17,img:"img/images (3).jpeg"},
+    {idx:18,img:"img/images (4).jpeg"},
+    {idx:4,img:"img/cocuk-cerrahisi-5db5605d137bf.jpg"},
+    {idx:11,img:"img/images (5).jpeg"}
+  ];
+  const grid=document.getElementById("featuredClinics");
+  grid.innerHTML=featured.map((item,k)=>`<div class="img-card" onclick="goClinic(${item.idx})"><img class="card-bg" id="fbg-${k}" alt=""/><span id="ftxt-${k}"></span></div>`).join("");
+  featured.forEach((item,k)=>{
+    const title=item.idx===4?"Cocuk Cerrahisi":(MS_CLINICS[item.idx]||"");
+    document.getElementById("ftxt-"+k).textContent=title;
+    attachBgFallback(document.getElementById("fbg-"+k),assetCandidates(item.img));
+  });
+  const nOpts=currentNodes.map((n,i)=>`<option value="${i}">${n}</option>`).join("");
+  document.getElementById("srcNode").innerHTML=nOpts;
+  document.getElementById("dstNode").innerHTML=nOpts;
+  buildDates();
+  loadDoctors();
+}
 function goHomeClinic(){goClinic(parseInt(document.getElementById("homeClinicSelect").value,10)||0);}
 function goClinic(idx){document.getElementById("clinicSelect").value=String(idx);loadDoctors();maxUnlockedStep=Math.max(maxUnlockedStep,2);switchView("wizard");goToStep(2);}
 function applyQuery(){const p=new URLSearchParams(location.search);const ci=p.get("clinicIndex"),doc=p.get("doctor"),step=parseInt(p.get("step")||"",10);if(ci!==null){document.getElementById("clinicSelect").value=ci;loadDoctors(doc||"");}if(step>=3){maxUnlockedStep=Math.max(maxUnlockedStep,step);switchView("wizard");goToStep(step);}}
@@ -280,7 +345,7 @@ function refreshQueue(){document.getElementById("queueBody").innerHTML=JSON.pars
 function runSearch(){const q=globalSearchInput.value.trim().toLowerCase(),box=searchBox,res=searchResults;if(!q)return box.classList.add("hidden");const docs=loadJ(K.doctors,[]).filter(d=>d.name.toLowerCase().includes(q)||d.clinic.toLowerCase().includes(q)).slice(0,4).map(d=>`<div class="result-card"><div><strong>${d.name}</strong><div style="color:var(--muted);font-size:.78rem;">${d.clinic}</div></div><a class="btn btn-cyan" style="padding:4px 9px;" href="index.html?clinicIndex=${d.clinicIndex}&doctor=${encodeURIComponent(d.name)}&step=3" onclick="clearSearch()">Randevu</a></div>`);const clinics=MS_CLINICS.map((c,i)=>({c,i})).filter(x=>x.c.toLowerCase().includes(q)).slice(0,3).map(x=>`<div class="result-card"><div><strong>${x.c}</strong><div style="color:var(--muted);font-size:.78rem;">Tıbbi Birim</div></div><button class="btn btn-light" style="padding:4px 9px;" onclick="clearSearch();goClinic(${x.i});">Seç</button></div>`);const pats=wasmReady?JSON.parse(Module.UTF8ToString(Module.ccall("wasm_trie_search_patients","number",["string"],[q]))).slice(0,3).map(p=>`<div class="result-card"><div><strong>${p.name}</strong><div style="color:var(--muted);font-size:.78rem;">Hasta</div></div></div>`):[];const all=[...docs,...clinics,...pats];box.classList.remove("hidden");res.innerHTML=all.length?all.join(""):"<div style='color:var(--muted);font-size:.86rem;'>Sonuç bulunamadı.</div>";}
 function clearSearch(){globalSearchInput.value="";searchBox.classList.add("hidden");}
 function calculateRoute(){const s=parseInt(srcNode.value,10),d=parseInt(dstNode.value,10);const r=JSON.parse(Module.UTF8ToString(Module.ccall("wasm_shortest_path_dijkstra","number",["number","number"],[s,d])));routeResult.textContent=r.distance<0?"Yol yok.":`${r.path.join(" -> ")} (${r.distance})`;}
-function openAuthModal(){authModal.classList.remove("hidden");}
+function openAuthModal(){authModal.classList.remove("hidden");setTimeout(()=>authEmail.focus(),0);}
 function closeAuthModal(){pendingView=null;authModal.classList.add("hidden");}
 async function submitLogin(){const e=norm(authEmail.value),p=authPassword.value;const ad=loadJ(K.admin,null);if(ad&&norm(ad.email)===e&&await verifyP(p,ad)){session={role:"admin",email:ad.email,exp:Date.now()+8*3600*1000};saveJ(K.session,session);closeAuthModal();restoreSession();switchView(pendingView||"adminPanel");return;}const doc=loadJ(K.doctors,[]).find(d=>norm(d.email)===e);if(doc&&await verifyP(p,doc)){session={role:"doctor",email:doc.email,doctorName:doc.name,exp:Date.now()+8*3600*1000};saveJ(K.session,session);closeAuthModal();restoreSession();switchView(pendingView||"doctorPanel");return;}showStatus("Giriş hatalı.",true);}
 function logout(){session=null;localStorage.removeItem(K.session);restoreSession();switchView("home");}
@@ -290,5 +355,6 @@ async function addDoctorByAdmin(){const c=await hashP("Doc#999!Medeniyet2026");c
 function refreshAdmin(){document.getElementById("adminDoctorsBody").innerHTML=loadJ(K.doctors,[]).map(d=>`<tr><td>#${d.docId}</td><td>${d.name}</td><td>${d.clinic}</td><td>${d.email}</td><td><button class="btn-danger" onclick="remDoc(${d.docId})">Çıkar</button></td></tr>`).join("");}
 function remDoc(id){saveJ(K.doctors,loadJ(K.doctors,[]).filter(d=>d.docId!==id));refreshAdmin();}
 </script>
+<script src="ortak-nav.js"></script>
 </body>
 </html>

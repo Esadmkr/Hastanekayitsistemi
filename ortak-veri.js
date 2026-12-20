@@ -1,154 +1,154 @@
-const MS_HOSPITAL_NAME="Medeniyet Saglik Hastanesi";
 const MS_CLINICS=[
-"Agiz ve Dis Hastaliklari",
-"Anesteziyoloji ve Reanimasyon",
-"Beslenme ve Diyetetik",
-"Beyin ve Sinir Cerrahisi",
-"Cocuk Cerrahi",
-"Cocuk Sagligi ve Hastaliklari",
-"Dahiliye (Ic Hastaliklari)",
-"Deri ve Zuhrevi Hastaliklari",
-"Enfeksiyon Hastaliklari ve Klinik Mikrobiyoloji",
-"Eriskin Ruh Sagligi ve Hastaliklari",
-"Fizik Tedavi ve Rehabilitasyon",
-"Genel Cerrahi",
-"Gogus Hastaliklari",
-"Goz Hastaliklari",
-"Kadin Hastaliklari ve Dogum",
-"Kardiyoloji",
-"Kulak Burun Bogaz Hastaliklari",
-"Noroloji",
-"Ortopedi ve Travmatoloji",
-"Plastik ve Rekonstruktif Cerrahi",
-"Uroloji"
+  "Agiz ve Dis Hastaliklari",
+  "Anesteziyoloji ve Reanimasyon",
+  "Beslenme ve Diyetetik",
+  "Beyin ve Sinir Cerrahisi",
+  "Cocuk Cerrahisi",
+  "Cocuk Sagligi ve Hastaliklari",
+  "Dahiliye (Ic Hastaliklari)",
+  "Deri ve Zuhrevi Hastaliklari",
+  "Enfeksiyon Hastaliklari ve Klinik Mikrobiyoloji",
+  "Eriskin Ruh Sagligi ve Hastaliklari",
+  "Fizik Tedavi ve Rehabilitasyon",
+  "Genel Cerrahi",
+  "Gogus Hastaliklari",
+  "Goz Hastaliklari",
+  "Kadin Hastaliklari ve Dogum",
+  "Kardiyoloji",
+  "Kulak Burun Bogaz Hastaliklari",
+  "Noroloji",
+  "Ortopedi ve Travmatoloji",
+  "Plastik ve Rekonstruktif Cerrahi",
+  "Uroloji"
 ];
-const MS_DOCTOR_SEED=[
-{id:"101",docId:101,clinicIndex:0,name:"Dt. Selin Aydin",seniority:6},
-{id:"102",docId:102,clinicIndex:0,name:"Prof. Dr. Kerem Yildiz",seniority:18},
-{id:"103",docId:103,clinicIndex:1,name:"Uzm. Dr. Burak Kaya",seniority:9},
-{id:"104",docId:104,clinicIndex:1,name:"Doc. Dr. Deniz Arslan",seniority:15},
-{id:"105",docId:105,clinicIndex:2,name:"Dyt. Elif Celik",seniority:4},
-{id:"106",docId:106,clinicIndex:2,name:"Uzm. Dyt. Mert Ozturk",seniority:11},
-{id:"107",docId:107,clinicIndex:3,name:"Op. Dr. Hakan Demir",seniority:8},
-{id:"108",docId:108,clinicIndex:3,name:"Prof. Dr. Ahmet Yilmaz",seniority:24},
-{id:"109",docId:109,clinicIndex:3,name:"Doc. Dr. Ece Sahin",seniority:16},
-{id:"110",docId:110,clinicIndex:4,name:"Op. Dr. Emre Koc",seniority:10},
-{id:"111",docId:111,clinicIndex:4,name:"Prof. Dr. Zeynep Aksoy",seniority:21},
-{id:"112",docId:112,clinicIndex:5,name:"Uzm. Dr. Ayse Kurt",seniority:7},
-{id:"113",docId:113,clinicIndex:5,name:"Prof. Dr. Mustafa Ozkan",seniority:22},
-{id:"114",docId:114,clinicIndex:5,name:"Doc. Dr. Gizem Yilmaz",seniority:13},
-{id:"115",docId:115,clinicIndex:6,name:"Uzm. Dr. Ali Vural",seniority:5},
-{id:"116",docId:116,clinicIndex:6,name:"Prof. Dr. Fatma Karahan",seniority:20},
-{id:"117",docId:117,clinicIndex:6,name:"Doc. Dr. Onur Tas",seniority:14},
-{id:"118",docId:118,clinicIndex:7,name:"Uzm. Dr. Ceren Bulut",seniority:6},
-{id:"119",docId:119,clinicIndex:7,name:"Doc. Dr. Serkan Dogan",seniority:15},
-{id:"120",docId:120,clinicIndex:8,name:"Uzm. Dr. Tuba Erdem",seniority:8},
-{id:"121",docId:121,clinicIndex:8,name:"Prof. Dr. Ismail Keskin",seniority:19},
-{id:"122",docId:122,clinicIndex:9,name:"Uzm. Dr. Melis Acar",seniority:7},
-{id:"123",docId:123,clinicIndex:9,name:"Prof. Dr. Kemal Polat",seniority:23},
-{id:"124",docId:124,clinicIndex:10,name:"Uzm. Dr. Sinan Cetin",seniority:9},
-{id:"125",docId:125,clinicIndex:10,name:"Doc. Dr. Pinar Yavuz",seniority:14},
-{id:"126",docId:126,clinicIndex:11,name:"Op. Dr. Volkan Tekin",seniority:11},
-{id:"127",docId:127,clinicIndex:11,name:"Prof. Dr. Hasan Bozkurt",seniority:25},
-{id:"128",docId:128,clinicIndex:11,name:"Doc. Dr. Esra Kaplan",seniority:17},
-{id:"129",docId:129,clinicIndex:12,name:"Uzm. Dr. Gamze Tuncer",seniority:6},
-{id:"130",docId:130,clinicIndex:12,name:"Prof. Dr. Omer Faruk Sen",seniority:18},
-{id:"131",docId:131,clinicIndex:13,name:"Op. Dr. Berkay Yalcin",seniority:8},
-{id:"132",docId:132,clinicIndex:13,name:"Prof. Dr. Nilufer Uysal",seniority:21},
-{id:"133",docId:133,clinicIndex:13,name:"Doc. Dr. Kaan Gunes",seniority:12},
-{id:"134",docId:134,clinicIndex:14,name:"Op. Dr. Derya Korkmaz",seniority:10},
-{id:"135",docId:135,clinicIndex:14,name:"Prof. Dr. Sibel Ozdemir",seniority:22},
-{id:"136",docId:136,clinicIndex:15,name:"Uzm. Dr. Tarik Avci",seniority:7},
-{id:"137",docId:137,clinicIndex:15,name:"Prof. Dr. Mehmet Eren",seniority:26},
-{id:"138",docId:138,clinicIndex:15,name:"Doc. Dr. Busra Cinar",seniority:15},
-{id:"139",docId:139,clinicIndex:16,name:"Op. Dr. Yunus Emre Kilic",seniority:9},
-{id:"140",docId:140,clinicIndex:16,name:"Prof. Dr. Levent Sari",seniority:19},
-{id:"141",docId:141,clinicIndex:17,name:"Uzm. Dr. Irem Ak",seniority:5},
-{id:"142",docId:142,clinicIndex:17,name:"Prof. Dr. Cengizhan Kara",seniority:20},
-{id:"143",docId:143,clinicIndex:18,name:"Op. Dr. Gokhan Yuksel",seniority:10},
-{id:"144",docId:144,clinicIndex:18,name:"Prof. Dr. Erhan Yildirim",seniority:23},
-{id:"145",docId:145,clinicIndex:18,name:"Doc. Dr. Ugur Aslan",seniority:16},
-{id:"146",docId:146,clinicIndex:19,name:"Op. Dr. Nazli Soylu",seniority:8},
-{id:"147",docId:147,clinicIndex:19,name:"Prof. Dr. Koray Bayrak",seniority:17},
-{id:"148",docId:148,clinicIndex:20,name:"Op. Dr. Furkan Duman",seniority:6},
-{id:"149",docId:149,clinicIndex:20,name:"Prof. Dr. Orhan Guler",seniority:21}
+
+const MS_DOCTORS=[
+  {docId:101,name:"Dt. Selin Aydin",clinicIndex:0,seniority:6,email:"dr101@medeniyet.edu.tr"},
+  {docId:102,name:"Prof. Dr. Kerem Yildiz",clinicIndex:0,seniority:18,email:"dr102@medeniyet.edu.tr"},
+  {docId:103,name:"Uzm. Dr. Burak Kaya",clinicIndex:1,seniority:9,email:"dr103@medeniyet.edu.tr"},
+  {docId:104,name:"Doc. Dr. Deniz Arslan",clinicIndex:1,seniority:15,email:"dr104@medeniyet.edu.tr"},
+  {docId:105,name:"Dyt. Elif Celik",clinicIndex:2,seniority:4,email:"dr105@medeniyet.edu.tr"},
+  {docId:106,name:"Uzm. Dyt. Mert Ozturk",clinicIndex:2,seniority:11,email:"dr106@medeniyet.edu.tr"},
+  {docId:107,name:"Op. Dr. Hakan Demir",clinicIndex:3,seniority:8,email:"dr107@medeniyet.edu.tr"},
+  {docId:108,name:"Prof. Dr. Ahmet Yilmaz",clinicIndex:3,seniority:24,email:"dr108@medeniyet.edu.tr"},
+  {docId:109,name:"Doc. Dr. Ece Sahin",clinicIndex:3,seniority:16,email:"dr109@medeniyet.edu.tr"},
+  {docId:110,name:"Op. Dr. Emre Koc",clinicIndex:4,seniority:10,email:"dr110@medeniyet.edu.tr"},
+  {docId:111,name:"Prof. Dr. Zeynep Aksoy",clinicIndex:4,seniority:21,email:"dr111@medeniyet.edu.tr"},
+  {docId:112,name:"Uzm. Dr. Ayse Kurt",clinicIndex:5,seniority:7,email:"dr112@medeniyet.edu.tr"},
+  {docId:113,name:"Prof. Dr. Mustafa Ozkan",clinicIndex:5,seniority:22,email:"dr113@medeniyet.edu.tr"},
+  {docId:114,name:"Doc. Dr. Gizem Yilmaz",clinicIndex:5,seniority:13,email:"dr114@medeniyet.edu.tr"},
+  {docId:115,name:"Uzm. Dr. Ali Vural",clinicIndex:6,seniority:5,email:"dr115@medeniyet.edu.tr"},
+  {docId:116,name:"Prof. Dr. Fatma Karahan",clinicIndex:6,seniority:20,email:"dr116@medeniyet.edu.tr"},
+  {docId:117,name:"Doc. Dr. Onur Tas",clinicIndex:6,seniority:14,email:"dr117@medeniyet.edu.tr"},
+  {docId:118,name:"Uzm. Dr. Ceren Bulut",clinicIndex:7,seniority:6,email:"dr118@medeniyet.edu.tr"},
+  {docId:119,name:"Doc. Dr. Serkan Dogan",clinicIndex:7,seniority:15,email:"dr119@medeniyet.edu.tr"},
+  {docId:120,name:"Uzm. Dr. Tuba Erdem",clinicIndex:8,seniority:8,email:"dr120@medeniyet.edu.tr"},
+  {docId:121,name:"Prof. Dr. Ismail Keskin",clinicIndex:8,seniority:19,email:"dr121@medeniyet.edu.tr"},
+  {docId:122,name:"Uzm. Dr. Melis Acar",clinicIndex:9,seniority:7,email:"dr122@medeniyet.edu.tr"},
+  {docId:123,name:"Prof. Dr. Kemal Polat",clinicIndex:9,seniority:23,email:"dr123@medeniyet.edu.tr"},
+  {docId:124,name:"Uzm. Dr. Sinan Cetin",clinicIndex:10,seniority:9,email:"dr124@medeniyet.edu.tr"},
+  {docId:125,name:"Doc. Dr. Pinar Yavuz",clinicIndex:10,seniority:14,email:"dr125@medeniyet.edu.tr"},
+  {docId:126,name:"Op. Dr. Volkan Tekin",clinicIndex:11,seniority:11,email:"dr126@medeniyet.edu.tr"},
+  {docId:127,name:"Prof. Dr. Hasan Bozkurt",clinicIndex:11,seniority:25,email:"dr127@medeniyet.edu.tr"},
+  {docId:128,name:"Doc. Dr. Esra Kaplan",clinicIndex:11,seniority:17,email:"dr128@medeniyet.edu.tr"},
+  {docId:129,name:"Uzm. Dr. Gamze Tuncer",clinicIndex:12,seniority:6,email:"dr129@medeniyet.edu.tr"},
+  {docId:130,name:"Prof. Dr. Omer Faruk Sen",clinicIndex:12,seniority:18,email:"dr130@medeniyet.edu.tr"},
+  {docId:131,name:"Op. Dr. Berkay Yalcin",clinicIndex:13,seniority:8,email:"dr131@medeniyet.edu.tr"},
+  {docId:132,name:"Prof. Dr. Nilufer Uysal",clinicIndex:13,seniority:21,email:"dr132@medeniyet.edu.tr"},
+  {docId:133,name:"Doc. Dr. Kaan Gunes",clinicIndex:13,seniority:12,email:"dr133@medeniyet.edu.tr"},
+  {docId:134,name:"Op. Dr. Derya Korkmaz",clinicIndex:14,seniority:10,email:"dr134@medeniyet.edu.tr"},
+  {docId:135,name:"Prof. Dr. Sibel Ozdemir",clinicIndex:14,seniority:22,email:"dr135@medeniyet.edu.tr"},
+  {docId:136,name:"Uzm. Dr. Tarik Avci",clinicIndex:15,seniority:7,email:"dr136@medeniyet.edu.tr"},
+  {docId:137,name:"Prof. Dr. Mehmet Eren",clinicIndex:15,seniority:26,email:"dr137@medeniyet.edu.tr"},
+  {docId:138,name:"Doc. Dr. Busra Cinar",clinicIndex:15,seniority:15,email:"dr138@medeniyet.edu.tr"},
+  {docId:139,name:"Op. Dr. Yunus Emre Kilic",clinicIndex:16,seniority:9,email:"dr139@medeniyet.edu.tr"},
+  {docId:140,name:"Prof. Dr. Levent Sari",clinicIndex:16,seniority:19,email:"dr140@medeniyet.edu.tr"},
+  {docId:141,name:"Uzm. Dr. Irem Ak",clinicIndex:17,seniority:5,email:"dr141@medeniyet.edu.tr"},
+  {docId:142,name:"Prof. Dr. Cengizhan Kara",clinicIndex:17,seniority:20,email:"dr142@medeniyet.edu.tr"},
+  {docId:143,name:"Op. Dr. Gokhan Yuksel",clinicIndex:18,seniority:10,email:"dr143@medeniyet.edu.tr"},
+  {docId:144,name:"Prof. Dr. Erhan Yildirim",clinicIndex:18,seniority:23,email:"dr144@medeniyet.edu.tr"},
+  {docId:145,name:"Doc. Dr. Ugur Aslan",clinicIndex:18,seniority:16,email:"dr145@medeniyet.edu.tr"},
+  {docId:146,name:"Op. Dr. Nazli Soylu",clinicIndex:19,seniority:8,email:"dr146@medeniyet.edu.tr"},
+  {docId:147,name:"Prof. Dr. Koray Bayrak",clinicIndex:19,seniority:17,email:"dr147@medeniyet.edu.tr"},
+  {docId:148,name:"Op. Dr. Furkan Duman",clinicIndex:20,seniority:6,email:"dr148@medeniyet.edu.tr"},
+  {docId:149,name:"Prof. Dr. Orhan Guler",clinicIndex:20,seniority:21,email:"dr149@medeniyet.edu.tr"}
 ];
-const MS_CORPORATE_SECTIONS=[
-{id:"hakkimizda",title:"Hakkimizda",summary:"Tek kampuste hizmet veren saglik merkezi.",bullets:["Birlesik hasta kaydi.","WASM tabanli randevu ve rota destegi."]},
-{id:"insan-kaynaklari",title:"Insan Kaynaklari",summary:"Klinik rotasyon ve akademik destek.",bullets:["Vaka toplantilari.","Staj ve egitim programlari."]},
-{id:"vizyon-misyon",title:"Vizyon / Misyon",summary:"Guvenli, etik ve erisilebilir saglik hizmeti.",bullets:["Vizyon: Bolgesel referans merkez.","Misyon: Hasta odakli tani ve tedavi."]},
-{id:"kurum-bilgileri",title:"Kurum Bilgileri",summary:"Resmi iletisim ve bilgilendirme kayitlari.",bullets:["Cagri Merkezi: 444 0 540","E-Posta: destek@medeniyet.edu.tr"]},
-{id:"anlasmali-kurumlar",title:"Anlasmali Kurumlar",summary:"Sigorta ve kurumsal saglik protokollari.",bullets:["Provizyon entegrasyonu.","Kurumsal check-up."]},
-{id:"sosyal-sorumluluk",title:"Sosyal Sorumluluk Projeleri",summary:"Toplum sagligi ve farkindalik calismalari.",bullets:["Ilk yardim atolyeleri.","Erken tani seminerleri."]},
-{id:"kalite-politikamiz",title:"Kalite Politikamiz",summary:"Hasta guvenligi ve enfeksiyon kontrolu.",bullets:["Cift kontrollu dogrulama.","Aylik kalite raporlamasi."]},
-{id:"yayin-kurulu",title:"Web ve Yayin Kurulu",summary:"Dijital icerik denetimi.",bullets:["Uzman hekim onayi.","Guncel kaynakca."]}
-];
-function msExtractTitle(name){const m=(name||"").match(/^(Prof\. Dr\.|Doc\. Dr\.|Doç\. Dr\.|Op\. Dr\.|Uzm\. Dyt\.|Uzm\. Dr\.|Dyt\.|Dt\.)/i);return m?m[1]:"Uzm. Dr.";}
-function msBuildAvatar(name){const clean=(name||"").replace(/^(Prof\. Dr\.|Doc\. Dr\.|Doç\. Dr\.|Op\. Dr\.|Uzm\. Dyt\.|Uzm\. Dr\.|Dyt\.|Dt\.)\s*/i,"").trim();const parts=clean.split(/\s+/).filter(Boolean);return(((parts[0]?.[0]||"")+(parts[parts.length-1]?.[0]||"")).toUpperCase()||"DR");}
-const MS_DOCTORS=MS_DOCTOR_SEED.map((d,i)=>{
-const docId=Number(d.docId||d.id||(101+i));
-const clinicIndex=typeof d.clinicIndex==="number"?d.clinicIndex:0;
-const clinic=MS_CLINICS[clinicIndex]||"";
-const title=msExtractTitle(d.name);
-const seniority=typeof d.seniority==="number"?d.seniority:5;
-return{
-id:String(docId),
-docId,
-clinicIndex,
-seniority,
-name:d.name,
-title,
-clinic,
-phone:"444 0 540",
-email:`dr${docId}@medeniyet.edu.tr`,
-avatarText:msBuildAvatar(d.name),
-story:`${clinic} biriminde ${seniority} yil kidemle gorev yapan ${d.name}.`,
-graduation:"Tip Fakultesi",
-specialty:`${clinic} Uzmanligi`,
-experience:[{role:title,place:MS_HOSPITAL_NAME,period:`${seniority} Yil Kidem`}],
-interests:[clinic,"Poliklinik Takibi"]
+
+const MS_CLINIC_IMAGES={
+  0:"img/images.jpeg",
+  4:"img/cocuk-cerrahisi-5db5605d137bf.jpg",
+  6:"img/images (1).jpeg",
+  11:"img/images (5).jpeg",
+  13:"img/images (2).jpeg",
+  15:"img/images.webp",
+  17:"img/images (3).jpeg",
+  18:"img/images (4).jpeg"
 };
-});
-function msGetAllDoctors(){
-  let stored=[];
-  try{const raw=localStorage.getItem("ms_doctors_v4");stored=raw?JSON.parse(raw):[];}catch{stored=[];}
-  if(!Array.isArray(stored)||stored.length===0)return MS_DOCTORS.slice();
-  const byId=new Map(MS_DOCTORS.map(d=>[Number(d.docId),d]));
-  const out=[];
-  const seen=new Set();
-  for(let i=0;i<stored.length;i++){
-    const d=stored[i];
-    if(!d)continue;
-    const docId=Number(d.docId||d.id||(101+i));
-    if(seen.has(docId))continue;
-    seen.add(docId);
-    const base=byId.get(docId)||{};
-    const clinicIndex=typeof d.clinicIndex==="number"?d.clinicIndex:(typeof base.clinicIndex==="number"?base.clinicIndex:0);
-    const clinic=MS_CLINICS[clinicIndex]||d.clinic||base.clinic||"";
-    const name=d.name||base.name||"Hekim";
-    const title=base.title||msExtractTitle(name);
-    const seniority=typeof d.seniority==="number"?d.seniority:(typeof base.seniority==="number"?base.seniority:5);
-    out.push({
-      id:String(docId),
-      docId,
-      clinicIndex,
-      seniority,
-      name,
-      title,
-      clinic,
-      phone:d.phone||base.phone||"444 0 540",
-      email:d.email||base.email||`dr${docId}@medeniyet.edu.tr`,
-      avatarText:base.avatarText||msBuildAvatar(name),
-      story:base.story||`${clinic} biriminde ${seniority} yil kidemle gorev yapan ${name}.`,
-      graduation:base.graduation||"Tip Fakultesi",
-      specialty:base.specialty||`${clinic} Uzmanligi`,
-      experience:base.experience||[{role:title,place:MS_HOSPITAL_NAME,period:`${seniority} Yil Kidem`}],
-      interests:base.interests||[clinic,"Poliklinik Takibi"]
-    });
+
+const MS_FEATURED_CLINICS=[
+  {idx:0,img:MS_CLINIC_IMAGES[0]},
+  {idx:6,img:MS_CLINIC_IMAGES[6]},
+  {idx:13,img:MS_CLINIC_IMAGES[13]},
+  {idx:15,img:MS_CLINIC_IMAGES[15]},
+  {idx:17,img:MS_CLINIC_IMAGES[17]},
+  {idx:18,img:MS_CLINIC_IMAGES[18]},
+  {idx:4,img:MS_CLINIC_IMAGES[4]},
+  {idx:11,img:MS_CLINIC_IMAGES[11]}
+];
+
+const MS_DOCTOR_PROFILES={
+  "Prof. Dr. Ahmet Tiryaki":{
+    graduation:"Hacettepe Universitesi Tip Fakultesi (1996)",
+    residency:"Hacettepe Universitesi Tip Fakultesi · Psikiyatri (2001)",
+    experience:[
+      "Karadeniz Teknik Universitesi Tip Fakultesi (Docent, 2011-2017)",
+      "Karadeniz Teknik Universitesi Tip Fakultesi (Yardimci Docent, 2004-2011)",
+      "Baskent Universitesi Konya Hastanesi (Uzman Dr., 2002-2003)",
+      "Balikli Rum Hastanesi, Istanbul (Uzman Dr., 2002-2003)",
+      "Ozel Bilgi Tip Merkezi, Ankara (Uzman Dr., 2002-2003)",
+      "Hacettepe Universitesi Tip Fakultesi (Ars. Gor. Dr., 1996-2001)"
+    ],
+    interests:[
+      "Sizofreni ve psikotik bozukluklar",
+      "Bipolar bozukluklar ve duygudurum bozukluklari",
+      "Obsesif kompulsif bozukluk (OKB)",
+      "Anksiyete bozukluklari (Panik, YAB, Sosyal Kaygi)",
+      "Yetiskin DEHB",
+      "Yasli ruh sagligi"
+    ]
   }
-  for(let i=0;i<MS_DOCTORS.length;i++){
-    const d=MS_DOCTORS[i];
-    if(!seen.has(Number(d.docId)))out.push(d);
-  }
-  return out.sort((a,b)=>a.docId-b.docId);
+};
+
+function msGetDoctorProfile(doc){
+  if(MS_DOCTOR_PROFILES[doc.name])return MS_DOCTOR_PROFILES[doc.name];
+  const faculties=[
+    "Istanbul Universitesi Tip Fakultesi",
+    "Hacettepe Universitesi Tip Fakultesi",
+    "Ankara Universitesi Tip Fakultesi",
+    "Ege Universitesi Tip Fakultesi",
+    "Marmara Universitesi Tip Fakultesi"
+  ];
+  const sen=Number(doc.seniority)||10;
+  const grad=Math.max(1986,2026-sen-6);
+  const spec=grad+5;
+  const fac=faculties[(Number(doc.docId)||sen)%faculties.length];
+  const dept=doc.clinic||MS_CLINICS[doc.clinicIndex]||"Tibbi Birim";
+  return{
+    graduation:`${fac} (${grad})`,
+    residency:`${dept} Uzmanlik Egitimi (${spec})`,
+    experience:[
+      `Medeniyet Saglik Hastanesi · ${dept} (${sen} Yil Kidem)`,
+      `Egitim ve Arastirma Hastanesi · ${dept} Poliklinigi`
+    ],
+    interests:[
+      `${dept} tani ve poliklinik takibi`,
+      "Koruyucu hekimlik ve erken mudahale",
+      "Kronik olgularda kontrol planlamasi"
+    ]
+  };
+}
+
+function msEncodeAssetPath(file){
+  const clean=String(file||"").replace(/^(\.\/|assets\/|img\/)/i,"");
+  return encodeURI("img/"+clean);
 }
