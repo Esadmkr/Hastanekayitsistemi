@@ -26,13 +26,12 @@ body{margin:0;background:var(--bg);color:var(--text);}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="container topbar-inner">s
+<div class="topbar"><div class="container topbar-inner">
   <div class="topbar-search search-wrap"><input type="text" placeholder="Doktor, birim veya hasta ara..." onkeydown="if(event.key==='Enter')location.href='hekimlerimiz.html'"/><span onclick="location.href='hekimlerimiz.html'">🔍</span></div>
   <div class="topbar-right">
     <a class="topbar-phone" href="tel:4440540">📞 444 0 540</a>
-    <div class="topbar-status">Misafir · WASM Hazır</div>
+    <div class="topbar-status"><span id="roleBadge">Misafir</span></div>
   </div>
-  <div class="topbar-status">Misafir · WASM Hazır</div>
 </div></div>
 <header class="navbar"><div class="container navbar-inner">
   <a class="brand" href="index.html"><div class="brand-mark">+</div>Medeniyet <span>Sağlık</span></a>
@@ -41,8 +40,7 @@ body{margin:0;background:var(--bg);color:var(--text);}
     <a href="index.html?view=clinicDetail">Tıbbi Birimler</a>
     <a href="hekimlerimiz.html">Hekimlerimiz</a>
     <a class="active" href="kurumsal.html">Kurumsal</a>
-    <a href="index.html#appointments">Randevularım</a>
-    <a href="index.html#patients">Hastalar</a>
+    <a href="index.html#appointments">Hasta Bilgisi 🔒</a>
     <a href="index.html#queue">Kuyruk</a>
     <a href="index.html#route">Hastane Rotası 🔒</a>
   </nav>

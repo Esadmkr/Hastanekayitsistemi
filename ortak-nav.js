@@ -3,6 +3,14 @@
   const navbarInner = document.querySelector(".navbar-inner");
   if (!navbarInner) return;
 
+  const roleEl = document.getElementById("roleBadge");
+  if (roleEl) {
+    try {
+      const st = JSON.parse(localStorage.getItem("ms_session_v4") || "null");
+      if (st && st.exp > Date.now()) roleEl.textContent = st.doctorName || st.name || st.role || "Misafir";
+    } catch (e) {}
+  }
+
   const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   navbarInner.querySelectorAll(".nav-links > a").forEach((a) => {
     const href = (a.getAttribute("href") || "").toLowerCase();
@@ -28,12 +36,15 @@
       topbarInner.appendChild(right);
     }
 
-    if (!right.querySelector(".topbar-phone")) {
-      const phone = document.createElement("a");
+    let phone = topbarInner.querySelector(".topbar-phone");
+    if (!phone) {
+      phone = document.createElement("a");
       phone.className = "topbar-phone";
       phone.href = "tel:4440540";
       phone.textContent = "📞 444 0 540";
-      right.prepend(phone);
+    }
+    if (phone.parentElement !== topbarInner) {
+      topbarInner.insertBefore(phone, topbarInner.firstChild);
     }
 
     let authSlot = right.querySelector(".topbar-auth-slot");
@@ -44,7 +55,7 @@
     }
 
     const syncAuthPlacement = () => {
-      const isMobile = window.innerWidth <= 960;
+      const isMobile = window.innerWidth <= 1280;
       const target = isMobile ? cta : authSlot;
       if (loginBtn && loginBtn.parentElement !== target) {
         if (isMobile) {
@@ -138,7 +149,7 @@
     backdrop.classList.remove("open");
   };
   const openDrawer = () => {
-    if (window.innerWidth > 960) return;
+    if (window.innerWidth > 1280) return;
     drawer.classList.add("open");
     backdrop.classList.add("open");
   };
@@ -149,7 +160,7 @@
   backdrop.addEventListener("click", closeDrawer);
   drawer.querySelector(".ms-drawer-close")?.addEventListener("click", closeDrawer);
   window.addEventListener("resize", () => {
-    if (window.innerWidth > 960) closeDrawer();
+    if (window.innerWidth > 1280) closeDrawer();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeDrawer();

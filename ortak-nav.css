@@ -18,13 +18,69 @@
   font-size: .86rem;
 }
 
-.topbar-inner,
 .navbar-inner {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 14px;
   flex-wrap: nowrap;
+}
+
+.topbar .topbar-inner {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 460px) 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.topbar .topbar-inner > .topbar-phone {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.topbar .topbar-search {
+  position: relative;
+  grid-column: 2;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: none;
+  margin: 0;
+}
+
+/* Arama kutusu tüm sayfalarda birebir aynı görünsün */
+.topbar .topbar-search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 38px 0 14px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: #fff;
+  color: #0f2933;
+  font-size: .9rem;
+  line-height: 1.2;
+  outline: none;
+}
+
+.topbar .topbar-search input::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+.topbar .topbar-search > span {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ms-cyan-deep);
+  cursor: pointer;
+}
+
+.topbar .topbar-right {
+  grid-column: 3;
+  justify-self: end;
+  gap: 12px;
 }
 
 .topbar-right {
@@ -475,19 +531,47 @@ select:focus-visible {
   outline: none;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1400px) {
+  .brand {
+    font-size: 1.08rem;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 1.15rem;
+    border-radius: 9px;
+  }
+
   .nav-links {
-    gap: 4px;
-    font-size: .83rem;
+    gap: 2px;
+    font-size: .8rem;
   }
 
   .nav-links > a,
   .nav-trigger {
-    padding: 6px 8px;
+    padding: 5px 7px;
+  }
+
+  .nav-e-btn {
+    padding: 6px 9px;
+    font-size: .78rem;
+  }
+
+  .nav-login-btn,
+  .btn-login-unified {
+    padding: 6px 10px;
+    font-size: .78rem;
+  }
+
+  .topbar .btn-light,
+  .topbar #logoutBtn {
+    padding: 6px 9px;
+    font-size: .76rem;
   }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1280px) {
   .nav-links,
   .topbar-pills,
   .topbar-status,
@@ -514,4 +598,65 @@ select:focus-visible {
   .ms-burger {
     display: flex !important;
   }
+
+  .navbar {
+    padding: 9px 0;
+  }
+}
+/* Tıklanabilirlik ve fare geri bildirimi */
+.brand > span {
+  color: var(--ms-cyan);
+  font-weight: 600;
+}
+
+a, button, select, summary, [onclick], [role="button"],
+.doc-card, .dept-doc-card, .slot-btn, .slot-pill, .date-card, .q-card, .img-card, .toc-item, .result-card, .autocomplete-item {
+  cursor: pointer;
+}
+
+button:disabled, [disabled], .slot-btn:disabled, .slot-btn.booked, .slot-pill.booked {
+  cursor: not-allowed;
+}
+
+.doc-card, .dept-doc-card, .slot-btn, .slot-pill, .date-card, .q-card, .img-card, .toc-item, .result-card, .autocomplete-item {
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+
+.doc-card:hover, .dept-doc-card:hover, .img-card:hover, .q-card:hover, .result-card:hover, .toc-item:hover {
+  border-color: var(--ms-cyan-deep) !important;
+  box-shadow: 0 6px 18px rgba(11, 37, 69, .14) !important;
+  transform: translateY(-2px);
+}
+
+.autocomplete-item:hover, .result-card:hover, .toc-item:hover {
+  background: #ecfeff !important;
+}
+
+.search-wrap span:hover, .topbar-search span:hover {
+  color: var(--ms-cyan) !important;
+  transform: translateY(-50%) scale(1.12);
+}
+
+.topbar-search span, .search-wrap span {
+  transition: color .15s ease, transform .15s ease;
+}
+
+/* Form alanları: üzerine gelince belirgin olsun */
+select, input, textarea {
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+select:hover, input:not([type="checkbox"]):not([type="radio"]):hover, textarea:hover {
+  border-color: var(--ms-cyan-deep) !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, .22) !important;
+}
+
+select:hover {
+  background-color: #f0fdff !important;
+}
+
+select:focus, input:focus, textarea:focus {
+  border-color: var(--ms-cyan-deep) !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, .30) !important;
+  outline: none !important;
 }

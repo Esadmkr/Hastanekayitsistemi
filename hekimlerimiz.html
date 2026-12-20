@@ -37,9 +37,8 @@ body{margin:0;background:var(--bg);color:var(--text);}
   <div class="topbar-search search-wrap"><input type="text" id="topSearch" placeholder="Doktor, birim veya hasta ara..." oninput="renderList()"/><span onclick="renderList()">🔍</span></div>
   <div class="topbar-right">
     <a class="topbar-phone" href="tel:4440540">📞 444 0 540</a>
-    <div class="topbar-status">Misafir · WASM Hazır</div>
+    <div class="topbar-status"><span id="roleBadge">Misafir</span></div>
   </div>
-  <div class="topbar-status">Misafir · WASM Hazır</div>
 </div></div>
 <header class="navbar"><div class="container navbar-inner">
   <a class="brand" href="index.html"><div class="brand-mark">+</div>Medeniyet <span>Sağlık</span></a>
@@ -48,8 +47,7 @@ body{margin:0;background:var(--bg);color:var(--text);}
     <a href="index.html?view=clinicDetail">Tıbbi Birimler</a>
     <a class="active" href="hekimlerimiz.html">Hekimlerimiz</a>
     <a href="kurumsal.html">Kurumsal</a>
-    <a href="index.html#appointments">Randevularım</a>
-    <a href="index.html#patients">Hastalar</a>
+    <a href="index.html#appointments">Hasta Bilgisi 🔒</a>
     <a href="index.html#queue">Kuyruk</a>
     <a href="index.html#route">Hastane Rotası 🔒</a>
   </nav>
@@ -70,8 +68,36 @@ body{margin:0;background:var(--bg);color:var(--text);}
 
 <script src="ortak-veri.js"></script>
 <script>
+  var Module = {
+    locateFile: function (p) { return p + "?v=5"; },
+    onRuntimeInitialized: function () {
+      try { Module.ccall("wasm_init", null, [], []); window.wasmReady = true; } catch (e) { window.wasmReady = false; }
+      document.dispatchEvent(new Event("wasm-ready"));
+    }
+  };
+</script>
+<script src="hastane.js"></script>
+<script>
 const DOC_KEY="ms_doctors_v4";
+const wasmReadyNow=()=>Boolean(typeof Module!=="undefined"&&window.wasmReady&&Module.ccall);
+function restoreWasmDoctors(){
+  if(!wasmReadyNow())return;
+  try{
+    const s=JSON.parse(localStorage.getItem(DOC_KEY));
+    if(Array.isArray(s))s.forEach(d=>{
+      Module.ccall("wasm_set_doctor_auth","number",["number","string","string","string"],[Number(d.docId),String(d.email||""),String(d.passwordSalt||""),String(d.passwordHash||"")]);
+      Module.ccall("wasm_add_doctor","number",["number","string","number","number","string","string","string"],[Number(d.docId),String(d.name||""),Number(d.clinicIndex)||0,Number(d.seniority)||5,String(d.email||""),String(d.passwordSalt||""),String(d.passwordHash||"")]);
+    });
+  }catch{}
+}
+function wasmDoctors(){
+  try{
+    const list=JSON.parse(Module.UTF8ToString(Module.ccall("wasm_get_doctors_all","number",[],[]))||"[]");
+    return list.map(d=>({docId:d.id,name:d.name,clinicIndex:d.clinicIndex,clinic:d.clinic,seniority:d.seniority,email:d.email}));
+  }catch{return [];}
+}
 function getDoctors(){
+  if(wasmReadyNow()){const w=wasmDoctors();if(w.length)return w;}
   try{
     const s=JSON.parse(localStorage.getItem(DOC_KEY));
     if(Array.isArray(s)&&s.length)return s;
@@ -81,6 +107,11 @@ function getDoctors(){
     clinic:(typeof MS_CLINICS!=="undefined"&&MS_CLINICS[d.clinicIndex])||""
   }));
 }
+const waitWasmForPage=()=>new Promise(res=>{
+  if(wasmReadyNow())return res(true);
+  const t0=Date.now();
+  const tm=setInterval(()=>{if(wasmReadyNow()){clearInterval(tm);res(true);}else if(Date.now()-t0>4000){clearInterval(tm);res(false);}},50);
+});
 function initFilter(){
   const sel=document.getElementById("clinicFilter");
   const clinics=typeof MS_CLINICS!=="undefined"?MS_CLINICS:[...new Set(getDoctors().map(d=>d.clinic).filter(Boolean))];
@@ -103,7 +134,7 @@ function renderList(){
     </div>
   `).join("");
 }
-initFilter();renderList();
+waitWasmForPage().then(()=>{restoreWasmDoctors();initFilter();renderList();});
 </script>
 <script src="ortak-nav.js"></script>
 </body>

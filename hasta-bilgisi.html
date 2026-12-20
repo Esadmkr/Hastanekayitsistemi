@@ -29,9 +29,8 @@
     <div class="topbar-search"><input type="text" placeholder="Hasta veya TC ara..." oninput="filterRows(this.value)"/></div>
     <div class="topbar-right">
     <a class="topbar-phone" href="tel:4440540">📞 444 0 540</a>
-    <div class="topbar-status">Misafir · WASM Hazır</div>
+    <div class="topbar-status"><span id="roleBadge">Misafir</span></div>
   </div>
-    <div class="topbar-status">Hasta Bilgisi</div>
   </div></div>
   <header class="navbar"><div class="container navbar-inner">
     <a class="brand" href="index.html"><div class="brand-mark">+</div>Medeniyet <span>Sağlık</span></a>
@@ -58,29 +57,80 @@
     </form>
   </div>
   <script>
-    const K={admin:"ms_admin_v4",doctors:"ms_doctors_v4",appointments:"ms_appointments_v4",session:"ms_session_v4"};
+    var Module = {
+      locateFile: function (p) { return p + "?v=5"; },
+      onRuntimeInitialized: function () {
+        try { Module.ccall("wasm_init", null, [], []); window.wasmReady = true; } catch (e) { window.wasmReady = false; }
+        document.dispatchEvent(new Event("wasm-ready"));
+      }
+    };
+  </script>
+  <script src="hastane.js"></script>
+  <script>
+    const K={admin:"ms_admin_v4",doctors:"ms_doctors_v4",appointments:"ms_appointments_v4",onlineApps:"ms_online_appointments_v4",queue:"ms_queue_v4",session:"ms_session_v4",tcMap:"ms_tc_map_v4"};
     const loadJ=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f;}catch{return f;}};
+    const saveJ=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+    const wasmOk=()=>Boolean(typeof Module!=="undefined"&&window.wasmReady&&Module.ccall);
+    const cc=(n,r,a,v)=>Module.ccall(n,r,a,v);
+    const wjson=(n,...vals)=>{try{return JSON.parse(Module.UTF8ToString(cc(n,"number",Array(vals.length).fill("number"),vals))||"[]");}catch{return [];}};
+    const wcall=(n,types,vals)=>{try{return JSON.parse(Module.UTF8ToString(cc(n,"number",types,vals))||"{}");}catch{return {};}};
+    const idTc=id=>{const m=loadJ(K.tcMap,{});for(const[tc,v]of Object.entries(m))if(v===id)return tc;return String(id);};
+    const isoFromTR=tr=>{const p=String(tr||"").split("/");return p.length===3?`${p[2]}-${p[1]}-${p[0]}`:String(tr||"");};
+    const slotHHMM=s=>String(Math.floor(Number(s)/100)).padStart(2,"0")+":"+String(Number(s)%100).padStart(2,"0");
+    function restoreWasm(){
+      if(!wasmOk())return;
+      const apps=loadJ(K.appointments,[]);
+      const seen=new Set();
+      apps.forEach(a=>{const pid=a.patientId||0;if(pid&&!seen.has(pid)){seen.add(pid);cc("wasm_add_patient","number",["number","string","number"],[pid,a.patientName||"",a.age||30]);}});
+      apps.forEach(a=>{cc("wasm_add_appointment","number",["number","number","string","string","string","number"],[Number(a.appId),Number(a.patientId)||0,String(a.clinic||""),String(a.doctor||""),String(a.date||""),Number(a.timeSlot)]);});
+      loadJ(K.onlineApps,[]).forEach(a=>{cc("wasm_add_online_appointment","number",["number","string","string","string","string","string","string","string"],[Number(a.appId),String(a.clinic||""),String(a.doctor||""),String(a.dateISO||""),String(a.day||""),String(a.time||""),String(a.patientName||""),String(a.tc||"")]);});
+      loadJ(K.doctors,[]).forEach(d=>{cc("wasm_set_doctor_auth","number",["number","string","string","string"],[Number(d.docId),String(d.email||""),String(d.passwordSalt||""),String(d.passwordHash||"")]);cc("wasm_add_doctor","number",["number","string","number","number","string","string","string"],[Number(d.docId),String(d.name||""),Number(d.clinicIndex)||0,Number(d.seniority)||5,String(d.email||""),String(d.passwordSalt||""),String(d.passwordHash||"")]);});
+      const ad=loadJ(K.admin,null);if(ad)cc("wasm_set_admin","number",["string","string","string"],[String(ad.email||""),String(ad.passwordSalt||""),String(ad.passwordHash||"")]);
+    }
+    function syncAppsFromWasm(){
+      const list=wjson("wasm_get_appointments_sorted");
+      saveJ(K.appointments,list.map(a=>{const tr=String(a.date||"");return {appId:a.appId,patientId:a.patientId,tc:idTc(a.patientId),patientName:a.patientName,clinic:a.clinic,doctor:a.doctor,dateISO:isoFromTR(tr),date:tr,timeHHMM:slotHHMM(a.timeSlot),timeSlot:a.timeSlot};}));
+    }
     async function hashP(p,saltHex){const enc=new TextEncoder(),s=new Uint8Array(saltHex.match(/.{1,2}/g).map(h=>parseInt(h,16)));const k=await crypto.subtle.importKey("raw",enc.encode(p),"PBKDF2",false,["deriveBits"]);const b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:s,iterations:120000,hash:"SHA-256"},k,256);return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
     function renderData(q=""){
       const needle=(q||"").trim().toLowerCase();
-      const apps=loadJ(K.appointments,[]).filter(a=>!needle||(a.patientName||"").toLowerCase().includes(needle)||(a.tc||"").includes(needle));
       const fmt=a=>a.timeHHMM||(typeof a.timeSlot==="number"?String(Math.floor(a.timeSlot/100)).padStart(2,"0")+":"+String(a.timeSlot%100).padStart(2,"0"):(a.timeSlot||"-"));
+      if(wasmOk()){
+        const pairs=wjson("wasm_get_appointments_sorted").map(a=>({appId:a.appId,tc:idTc(a.patientId),patientName:a.patientName,clinic:a.clinic,doctor:a.doctor,date:a.date,timeSlot:a.timeSlot,timeHHMM:slotHHMM(a.timeSlot)})).filter(a=>!needle||(a.patientName||"").toLowerCase().includes(needle)||(a.tc||"").includes(needle));
+        appsBody.innerHTML=pairs.map(a=>`<tr><td>#${a.appId}</td><td>${a.patientName}</td><td>${a.tc}</td><td>${a.clinic}</td><td>${a.doctor}</td><td>${a.date}</td><td>${fmt(a)}</td><td><button class="btn-danger" onclick="delApp(${a.appId})">İptal</button></td></tr>`).join("");
+        const pats=wjson("wasm_get_patients").filter(p=>!needle||(p.name||"").toLowerCase().includes(needle)||idTc(p.id).includes(needle));
+        patientsBody.innerHTML=pats.map(p=>`<tr><td>${idTc(p.id)}</td><td>${p.name}</td><td>${p.age||30}</td></tr>`).join("");
+        return;
+      }
+      const apps=loadJ(K.appointments,[]).filter(a=>!needle||(a.patientName||"").toLowerCase().includes(needle)||(a.tc||"").includes(needle));
       appsBody.innerHTML=apps.map(a=>`<tr><td>#${a.appId}</td><td>${a.patientName}</td><td>${a.tc}</td><td>${a.clinic}</td><td>${a.doctor}</td><td>${a.date}</td><td>${fmt(a)}</td><td><button class="btn-danger" onclick="delApp(${a.appId})">İptal</button></td></tr>`).join("");
       patientsBody.innerHTML=apps.map(a=>`<tr><td>${a.tc}</td><td>${a.patientName}</td><td>30</td></tr>`).join("");
     }
     function filterRows(v){renderData(v);}
-    function delApp(id){localStorage.setItem(K.appointments,JSON.stringify(loadJ(K.appointments,[]).filter(a=>a.appId!==id)));renderData();}
+    function delApp(id){
+      if(wasmOk()){cc("wasm_delete_appointment","number",["number"],[Number(id)]);syncAppsFromWasm();}
+      else localStorage.setItem(K.appointments,JSON.stringify(loadJ(K.appointments,[]).filter(a=>a.appId!==id)));
+      renderData();
+    }
     async function loginPage(){
-      const e=(authEmail.value||"").trim().toLowerCase(),p=authPassword.value||"",ad=loadJ(K.admin,null);
+      const e=(authEmail.value||"").trim().toLowerCase(),p=authPassword.value||"";
+      if(wasmOk()){
+        const adm=wcall("wasm_login_admin",["string","string"],[e,p]);
+        if(adm&&adm.role==="admin"){localStorage.setItem(K.session,JSON.stringify({role:"admin",email:adm.email,exp:Date.now()+8*3600*1000}));authModal.classList.add("hidden");renderData();return;}
+        const dd=wcall("wasm_login_doctor",["string","string"],[e,p]);
+        if(dd&&dd.role==="doctor"){localStorage.setItem(K.session,JSON.stringify({role:"doctor",email:dd.email,doctorName:dd.name,exp:Date.now()+8*3600*1000}));authModal.classList.add("hidden");renderData();return;}
+        alert("Giriş hatalı.");
+        return;
+      }
+      const ad=loadJ(K.admin,null);
       if(ad&&(ad.email||"").toLowerCase()===e&&(await hashP(p,ad.passwordSalt))===ad.passwordHash){localStorage.setItem(K.session,JSON.stringify({role:"admin",email:ad.email,exp:Date.now()+8*3600*1000}));authModal.classList.add("hidden");renderData();return;}
       const doc=loadJ(K.doctors,[]).find(d=>(d.email||"").toLowerCase()===e);
       if(doc&&(await hashP(p,doc.passwordSalt))===doc.passwordHash){localStorage.setItem(K.session,JSON.stringify({role:"doctor",email:doc.email,doctorName:doc.name,exp:Date.now()+8*3600*1000}));authModal.classList.add("hidden");renderData();return;}
       alert("Giriş hatalı.");
     }
     function logoutPage(){localStorage.removeItem(K.session);authModal.classList.remove("hidden");}
-    const st=loadJ(K.session,null);
-    if(!st||st.exp<=Date.now())authModal.classList.remove("hidden");
-    else renderData();
+    const waitWasmForPage=()=>new Promise(res=>{if(wasmOk())return res(true);const t0=Date.now();const tm=setInterval(()=>{if(wasmOk()){clearInterval(tm);res(true);}else if(Date.now()-t0>4000){clearInterval(tm);res(false);}},50);});
+    waitWasmForPage().then(()=>{restoreWasm();const st=loadJ(K.session,null);if(!st||st.exp<=Date.now())authModal.classList.remove("hidden");else renderData();});
   </script>
   <script src="ortak-nav.js"></script>
 </body>
