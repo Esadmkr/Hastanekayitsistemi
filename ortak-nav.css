@@ -603,6 +603,7 @@ select:focus-visible {
     padding: 9px 0;
   }
 }
+
 /* Tıklanabilirlik ve fare geri bildirimi */
 .brand > span {
   color: var(--ms-cyan);
@@ -632,12 +633,12 @@ button:disabled, [disabled], .slot-btn:disabled, .slot-btn.booked, .slot-pill.bo
   background: #ecfeff !important;
 }
 
-.search-wrap span:hover, .topbar-search span:hover {
+.search-wrap > span:hover, .topbar-search > span:hover {
   color: var(--ms-cyan) !important;
   transform: translateY(-50%) scale(1.12);
 }
 
-.topbar-search span, .search-wrap span {
+.topbar-search > span, .search-wrap > span {
   transition: color .15s ease, transform .15s ease;
 }
 

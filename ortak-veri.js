@@ -1,25 +1,9 @@
 const MS_CLINICS=[
-  "Agiz ve Dis Hastaliklari",
-  "Anesteziyoloji ve Reanimasyon",
-  "Beslenme ve Diyetetik",
-  "Beyin ve Sinir Cerrahisi",
-  "Cocuk Cerrahisi",
-  "Cocuk Sagligi ve Hastaliklari",
-  "Dahiliye (Ic Hastaliklari)",
-  "Deri ve Zuhrevi Hastaliklari",
-  "Enfeksiyon Hastaliklari ve Klinik Mikrobiyoloji",
-  "Eriskin Ruh Sagligi ve Hastaliklari",
-  "Fizik Tedavi ve Rehabilitasyon",
-  "Genel Cerrahi",
-  "Gogus Hastaliklari",
-  "Goz Hastaliklari",
-  "Kadin Hastaliklari ve Dogum",
-  "Kardiyoloji",
-  "Kulak Burun Bogaz Hastaliklari",
-  "Noroloji",
-  "Ortopedi ve Travmatoloji",
-  "Plastik ve Rekonstruktif Cerrahi",
-  "Uroloji"
+  "Ağız ve Diş Hastalıkları","Anesteziyoloji ve Reanimasyon","Beslenme ve Diyetetik","Beyin ve Sinir Cerrahisi",
+  "Çocuk Cerrahisi","Çocuk Sağlığı ve Hastalıkları","Dahiliye (İç Hastalıkları)","Deri ve Zührevi Hastalıklar",
+  "Enfeksiyon Hastalıkları ve Klinik Mikrobiyoloji","Erişkin Ruh Sağlığı ve Hastalıkları","Fizik Tedavi ve Rehabilitasyon",
+  "Genel Cerrahi","Göğüs Hastalıkları","Göz Hastalıkları","Kadın Hastalıkları ve Doğum","Kardiyoloji",
+  "Kulak Burun Boğaz Hastalıkları","Nöroloji","Ortopedi ve Travmatoloji","Plastik ve Rekonstrüktif Cerrahi","Üroloji"
 ];
 
 const MS_DOCTORS=[

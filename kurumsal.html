@@ -4,6 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Medeniyet Sağlık | Kurumsal</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230e7490'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-size='64' font-weight='bold' fill='white'>+</text></svg>">
 <link rel="stylesheet" href="ortak-nav.css"/>
 <style>
 :root{--navy:#0b2545;--cyan:#06b6d4;--cyan-dark:#0891b2;--cyan-deep:#0e7490;--cyan-soft:#ecfeff;--cyan-tint:#cffafe;--white:#fff;--bg:#f4fbfc;--text:#0f2933;--muted:#5b7680;--border:#d4eaee;}
@@ -13,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--text);}
 .search-wrap{flex:1;max-width:430px;position:relative;min-width:200px;}
 .search-wrap input{width:100%;padding:8px 34px 8px 14px;border-radius:9px;border:1.5px solid transparent;background:var(--white);color:var(--text);font-size:.88rem;outline:none;}
 .search-wrap input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(6,182,212,.25);}
-.search-wrap span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--cyan-deep);cursor:pointer;}
+.search-wrap > span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--cyan-deep);cursor:pointer;}
 .page-banner{background:linear-gradient(105deg,var(--navy),var(--cyan-deep));color:#fff;padding:14px 0;}
 .page-banner h1{margin:0;font-size:1.3rem;font-weight:800;}
 .content{padding:24px 0 48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
@@ -27,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--text);}
 </head>
 <body>
 <div class="topbar"><div class="container topbar-inner">
-  <div class="topbar-search search-wrap"><input type="text" placeholder="Doktor, birim veya hasta ara..." onkeydown="if(event.key==='Enter')location.href='hekimlerimiz.html'"/><span onclick="location.href='hekimlerimiz.html'">🔍</span></div>
+  <div class="topbar-search search-wrap"><input type="text" placeholder="Doktor veya birim ara..." onkeydown="if(event.key==='Enter')location.href='hekimlerimiz.html'"/><span onclick="location.href='hekimlerimiz.html'">🔍</span></div>
   <div class="topbar-right">
     <a class="topbar-phone" href="tel:4440540">📞 444 0 540</a>
     <div class="topbar-status"><span id="roleBadge">Misafir</span></div>
@@ -41,7 +42,8 @@ body{margin:0;background:var(--bg);color:var(--text);}
     <a href="hekimlerimiz.html">Hekimlerimiz</a>
     <a class="active" href="kurumsal.html">Kurumsal</a>
     <a href="index.html#appointments">Hasta Bilgisi 🔒</a>
-    <a href="index.html#queue">Kuyruk</a>
+    <a href="index.html?view=eSonuc">E-Sonuç 🔒</a>
+    <a data-role="staff" class="hidden" href="index.html?view=queue">Bekleme Listesi</a>
     <a href="index.html#route">Hastane Rotası 🔒</a>
   </nav>
   <div class="cta-group">
@@ -60,5 +62,6 @@ body{margin:0;background:var(--bg);color:var(--text);}
 
 <script src="ortak-veri.js"></script>
 <script src="ortak-nav.js"></script>
+<script>window.msSyncNavVisibility?.();</script>
 </body>
 </html>

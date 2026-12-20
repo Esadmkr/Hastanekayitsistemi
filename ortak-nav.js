@@ -3,12 +3,18 @@
   const navbarInner = document.querySelector(".navbar-inner");
   if (!navbarInner) return;
 
-  const roleEl = document.getElementById("roleBadge");
-  if (roleEl) {
+  const getActiveSession = () => {
     try {
       const st = JSON.parse(localStorage.getItem("ms_session_v4") || "null");
-      if (st && st.exp > Date.now()) roleEl.textContent = st.doctorName || st.name || st.role || "Misafir";
+      if (st && st.exp > Date.now()) return st;
     } catch (e) {}
+    return null;
+  };
+
+  const roleEl = document.getElementById("roleBadge");
+  const initSt = getActiveSession();
+  if (roleEl && initSt) {
+    roleEl.textContent = initSt.doctorName || initSt.name || initSt.role || "Misafir";
   }
 
   const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
@@ -82,7 +88,8 @@
     eGroup.style.alignItems = "center";
     eGroup.innerHTML =
       '<a class="nav-e-btn" href="index.html?view=wizard">E-Randevu</a>' +
-      '<a class="nav-e-btn" href="index.html?view=eHekim">E-Hekim</a>';
+      '<a class="nav-e-btn" href="index.html?view=eHekim">E-Hekim</a>' +
+      '<a class="nav-e-btn" href="index.html?view=eSonuc">E-Sonuç</a>';
 
     if (loginBtn && loginBtn.parentElement === cta) {
       cta.insertBefore(eGroup, loginBtn);
@@ -100,7 +107,8 @@
     quick.className = "ms-mobile-quick";
     quick.innerHTML =
       '<a class="ms-quick-btn" href="index.html?view=wizard">E-Randevu</a>' +
-      '<a class="ms-quick-btn" href="index.html?view=eHekim">E-Hekim</a>';
+      '<a class="ms-quick-btn" href="index.html?view=eHekim">E-Hekim</a>' +
+      '<a class="ms-quick-btn" href="index.html?view=eSonuc">E-Sonuç</a>';
     cta.prepend(quick);
   }
 
@@ -135,14 +143,31 @@
       '<a class="ms-drawer-item" href="index.html?view=clinicDetail">Tıbbi Birimler</a>' +
       '<a class="ms-drawer-item" href="index.html?view=wizard">E-Randevu</a>' +
       '<a class="ms-drawer-item" href="index.html?view=eHekim">E-Hekim</a>' +
+      '<a class="ms-drawer-item" href="index.html?view=eSonuc">E-Sonuç</a>' +
       '<a class="ms-drawer-item" href="hekimlerimiz.html">Hekimlerimiz</a>' +
       '<a class="ms-drawer-item" href="kurumsal.html">Kurumsal</a>' +
-      '<a class="ms-drawer-item" href="index.html?view=queue">Kuyruk</a>' +
+      '<a class="ms-drawer-item" href="index.html#appointments">Hasta Bilgisi</a>' +
+      '<a class="ms-drawer-item" data-role="staff" href="index.html?view=queue">Bekleme Listesi</a>' +
       '<a class="ms-drawer-item" href="index.html?view=route">Hastane Rotası</a>' +
+      '<a class="ms-drawer-item" data-role="admin" href="index.html?view=dsLab">Sistem Analizi</a>' +
       '<a class="ms-drawer-item" href="tel:4440540">📞 444 0 540</a>' +
       "</div>";
     document.body.appendChild(drawer);
   }
+
+  window.msSyncNavVisibility = function () {
+    const st = getActiveSession();
+    const role = st?.role || "";
+    const isStaff = role === "admin" || role === "doctor";
+    const isAdmin = role === "admin";
+    document.querySelectorAll('[data-role="staff"]').forEach((el) => {
+      el.classList.toggle("hidden", !isStaff);
+    });
+    document.querySelectorAll('[data-role="admin"]').forEach((el) => {
+      el.classList.toggle("hidden", !isAdmin);
+    });
+  };
+  window.msSyncNavVisibility();
 
   const closeDrawer = () => {
     drawer.classList.remove("open");
@@ -150,6 +175,7 @@
   };
   const openDrawer = () => {
     if (window.innerWidth > 1280) return;
+    window.msSyncNavVisibility();
     drawer.classList.add("open");
     backdrop.classList.add("open");
   };
