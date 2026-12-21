@@ -7,6 +7,14 @@
   const navLinksEl = navbarInner.querySelector(".nav-links");
   const LOGO_SRC = "img/logo-medeniyet.jpg";
 
+  // Üst menüdeki Hasta Bilgisi ve Hastane Rotası bağlantılarından olası kilit ikonunu temizle
+  ["#nav-patientInfo", "#nav-route"].forEach((sel) => {
+    const el = navLinksEl?.querySelector(sel);
+    if (el && el.textContent.includes("🔒")) {
+      el.textContent = el.textContent.replace(/\s*🔒\s*/g, " ").replace(/\s+/g, " ").trim();
+    }
+  });
+
   const getActiveSession = () => {
     try {
       const st = JSON.parse(localStorage.getItem("ms_session_v4") || "null");
@@ -418,7 +426,7 @@
       '<a class="ms-drawer-subitem" href="index.html?view=corporate&page=kurum-bilgileri" data-corp-page="kurum-bilgileri">Kurum Bilgileri</a>' +
       "</div></div>" +
       '<div class="ms-drawer-group" id="msDrawerPatientGroup">' +
-      '<button type="button" class="ms-drawer-item ms-drawer-group-btn" id="msDrawerPatientToggle" aria-expanded="false"><span>Hasta Bilgisi 🔒</span><span class="ms-caret">▾</span></button>' +
+      '<button type="button" class="ms-drawer-item ms-drawer-group-btn" id="msDrawerPatientToggle" aria-expanded="false"><span>Hasta Bilgisi</span><span class="ms-caret">▾</span></button>' +
       '<div class="ms-drawer-sublist" id="msDrawerPatientSublist">' +
       '<a class="ms-drawer-subitem" href="index.html?view=patientInfo&tab=appointments" data-patient-tab="appointments">Randevu Bilgileri</a>' +
       '<a class="ms-drawer-subitem" href="index.html?view=patientInfo&tab=exams" data-patient-tab="exams">Muayene Geçmişi</a>' +

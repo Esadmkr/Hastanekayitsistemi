@@ -111,7 +111,6 @@ html[data-ms-role="doctor"] #msDrawerPatientGroup{display:none!important;}
   html[data-ms-role="admin"] .navbar .nav-e-group{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;}
   html[data-ms-role="admin"] .navbar .nav-e-btn{white-space:nowrap;flex:0 0 auto;padding:7px clamp(8px, 0.65vw, 11px);font-size:clamp(.75rem, 0.8vw, .82rem);line-height:1.15;}
 
-  /* Dar masaüstü / yakınlaştırmada önce kompakt mod, yetmezse temiz iki satırlı kontrollü geçiş */
   html[data-ms-role="admin"] .navbar.ms-admin-compact .navbar-inner{gap:8px;}
   html[data-ms-role="admin"] .navbar.ms-admin-compact .nav-links{gap:4px;}
   html[data-ms-role="admin"] .navbar.ms-admin-compact .nav-links > a,
@@ -468,7 +467,7 @@ a.ms-footer-cval:hover{color:var(--cyan-deep);text-decoration:underline;}
       </div>
     </div>
     <div class="nav-dropdown" id="nav-patientInfoGroup">
-      <a class="nav-trigger" id="nav-patientInfo" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">Hasta Bilgisi 🔒 ▾</a>
+      <a class="nav-trigger" id="nav-patientInfo" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">Hasta Bilgisi ▾</a>
       <div class="nav-dropdown-menu" id="patientInfoDropdownMenu" role="menu">
         <a role="menuitem" onclick="closeAllNavDropdowns();openPatientInfo('appointments')">Randevu Bilgileri</a>
         <a role="menuitem" onclick="closeAllNavDropdowns();openPatientInfo('exams')">Muayene Geçmişi</a>
@@ -478,7 +477,7 @@ a.ms-footer-cval:hover{color:var(--cyan-deep);text-decoration:underline;}
       </div>
     </div>
     <a onclick="switchView('queue')" id="nav-queue" data-role="staff" class="hidden">Bekleme Listesi</a>
-    <a onclick="switchView('route')" id="nav-route">Hastane Rotası 🔒</a>
+    <a onclick="switchView('route')" id="nav-route">Hastane Rotası</a>
     <a onclick="switchView('dsLab')" id="nav-dsLab" data-role="admin" class="hidden">Performans Raporu</a>
     <a onclick="switchView('doctorPanel')" id="nav-doctorPanel" class="hidden">Doktor Paneli</a>
     <a onclick="switchView('adminPanel')" id="nav-adminPanel" data-role="admin" class="hidden">Yönetim Paneli</a>
