@@ -61,12 +61,12 @@ const MS_DOCTORS=[
 const MS_CLINIC_IMAGES={
   0:"img/images.jpeg",
   4:"img/cocuk-cerrahisi-5db5605d137bf.jpg",
-  6:"img/images (1).jpeg",
-  11:"img/images (5).jpeg",
-  13:"img/images (2).jpeg",
+  6:"img/images-1.jpeg",
+  11:"img/images-5.jpeg",
+  13:"img/images-2.jpeg",
   15:"img/images.webp",
-  17:"img/images (3).jpeg",
-  18:"img/images (4).jpeg"
+  17:"img/images-3.jpeg",
+  18:"img/images-4.jpeg"
 };
 
 const MS_FEATURED_CLINICS=[

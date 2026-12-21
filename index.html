@@ -162,6 +162,7 @@ html[data-ms-role="doctor"] #msDrawerPatientGroup{display:none!important;}
 
 /* ===== Kurumsal & Tıbbi Birimler Panoramik Hero Banner ===== */
 .hero-banner{position:relative;border-radius:18px;padding:40px 42px;margin-bottom:24px;min-height:245px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;overflow:hidden;background:linear-gradient(to right, rgba(14, 40, 75, 0.82), rgba(18, 54, 96, 0.45)), url('img/5d1c86-7-draft.jpg') no-repeat center center;background-size:cover;background-position:center center;box-shadow:0 14px 32px rgba(11,37,69,.15);}
+#corpHeroBanner{background:linear-gradient(to right, rgba(14, 40, 75, 0.64) 0%, rgba(18, 54, 96, 0.34) 55%, rgba(18, 54, 96, 0.14) 100%), url('img/hastane-bina.jpg') no-repeat center center;background-size:cover;background-position:center center;}
 .hero-banner-content{position:relative;z-index:2;max-width:650px;min-width:0;}
 .hero-banner-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.82rem;color:rgba(255,255,255,.84);margin-bottom:18px;font-weight:500;}
 .hero-banner-breadcrumb a{color:rgba(255,255,255,.88);text-decoration:none;cursor:pointer;transition:color .14s ease;}
@@ -999,8 +1000,15 @@ a.ms-footer-cval:hover{color:var(--cyan-deep);text-decoration:underline;}
         <div class="field"><label>Ad Soyad</label><input id="qName"/></div>
         <div class="field"><label>Talep Edilen Birim / Saat</label><input id="qClinic" value="Kardiyoloji · Yedek"/></div>
       </div>
-      <button type="button" class="btn btn-navy" onclick="enqueueWaiting()">Bekleme Listesine Ekle</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-navy" onclick="enqueueWaiting()">Bekleme Listesine Ekle</button>
+        <button type="button" class="btn btn-light" onclick="dequeueWaiting()">Sıradan Çıkar (Arşivle)</button>
+        <button type="button" class="hist-btn" id="qUndoBtnFifo" data-q-hist="undo" onclick="undoQueueAction()" disabled>↶ Geri Al</button>
+        <button type="button" class="hist-btn" id="qRedoBtnFifo" data-q-hist="redo" onclick="redoQueueAction()" disabled>↷ Yinele</button>
+      </div>
       <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>Sıra</th><th>TC</th><th>Ad Soyad</th><th>Talep Edilen Birim / Saat</th></tr></thead><tbody id="queueBody"></tbody></table></div>
+      <h3 style="margin:18px 0 8px;color:var(--navy);font-size:1rem;">Arşivlenen / Sıradan Düşürülen Kayıtlar</h3>
+      <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>TC</th><th>Ad Soyad</th><th>Birim / Saat</th></tr></thead><tbody id="queueArchiveBody"></tbody></table></div>
     </div>
     <div id="queuePanePq" class="hidden" data-enter-scope data-enter-submit="enqueuePriority">
       <div class="row-4">
@@ -1009,8 +1017,15 @@ a.ms-footer-cval:hover{color:var(--cyan-deep);text-decoration:underline;}
         <div class="field"><label>Birim</label><input id="pqClinic" value="Acil Triyaj"/></div>
         <div class="field"><label>Öncelik Seviyesi</label><select id="pqPriority"><option value="1">1 - Kırmızı (Kritik)</option><option value="2">2 - Turuncu (Çok Acil)</option><option value="3" selected>3 - Sarı (Acil)</option><option value="4">4 - Yeşil (Standart)</option><option value="5">5 - Mavi (Kontrol)</option></select></div>
       </div>
-      <button type="button" class="btn btn-navy" onclick="enqueuePriority()">Öncelikli Listeye Ekle</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-navy" onclick="enqueuePriority()">Öncelikli Listeye Ekle</button>
+        <button type="button" class="btn btn-light" onclick="dequeuePriority()">Öncelikli Sıradan Düşür</button>
+        <button type="button" class="hist-btn" id="qUndoBtnPq" data-q-hist="undo" onclick="undoQueueAction()" disabled>↶ Geri Al</button>
+        <button type="button" class="hist-btn" id="qRedoBtnPq" data-q-hist="redo" onclick="redoQueueAction()" disabled>↷ Yinele</button>
+      </div>
       <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>Sıra</th><th>Öncelik</th><th>TC</th><th>Ad Soyad</th><th>Birim</th></tr></thead><tbody id="pqBody"></tbody></table></div>
+      <h3 style="margin:18px 0 8px;color:var(--navy);font-size:1rem;">Arşivlenen / Öncelikli Sıradan Düşürülen Kayıtlar</h3>
+      <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Öncelik</th><th>TC</th><th>Ad Soyad</th><th>Birim</th></tr></thead><tbody id="pqArchiveBody"></tbody></table></div>
     </div>
   </section>
 
@@ -1213,6 +1228,21 @@ a.ms-footer-cval:hover{color:var(--cyan-deep);text-decoration:underline;}
       <button type="button" class="btn btn-light" id="admTabBtn-clinics" onclick="setAdminTab('clinics')">Tıbbi Birimler</button>
       <button type="button" class="btn btn-light" id="admTabBtn-appointments" onclick="setAdminTab('appointments')">Randevu Bilgileri</button>
       <button type="button" class="btn btn-light" id="admTabBtn-schedules" onclick="setAdminTab('schedules')">Çalışma Saatleri</button>
+    </div>
+
+    <div id="adminDataIoPanel" data-role="admin" class="panel" style="background:#f8fcfd;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div>
+        <strong style="color:var(--navy);">Veri İçe / Dışa Aktarma (CSV / JSON)</strong>
+        <div style="font-size:.82rem;color:var(--muted);">Randevu CSV aktarımı ve tam klinik JSON yedekleme (UTF-8 uyumlu, yalnızca yönetici)</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-cyan btn-sm" onclick="exportAdminCsv()">⬇ CSV Dışa Aktar</button>
+        <button type="button" class="btn btn-light btn-sm" onclick="msById('adminCsvFileInput').click()">⬆ CSV İçe Aktar</button>
+        <button type="button" class="btn btn-emerald btn-sm" onclick="exportAdminJson()">⬇ JSON Yedek İndir</button>
+        <button type="button" class="btn btn-navy btn-sm" onclick="msById('adminJsonFileInput').click()">⬆ JSON Yedek Yükle</button>
+        <input type="file" id="adminCsvFileInput" accept=".csv,text/csv" class="hidden" onchange="importAdminCsvFile(this)"/>
+        <input type="file" id="adminJsonFileInput" accept=".json,application/json" class="hidden" onchange="importAdminJsonFile(this)"/>
+      </div>
     </div>
 
     <div id="admPane-overview">
@@ -1533,7 +1563,7 @@ a.ms-footer-cval:hover{color:var(--cyan-deep);text-decoration:underline;}
 <script src="ortak-veri.js"></script>
 <script>
   var Module = {
-    locateFile: function (p) { return p + "?v=15"; },
+    locateFile: function (p) { return p + "?v=16"; },
     onRuntimeInitialized: function () {
       try {
         Module.ccall("wasm_init", null, [], []);

@@ -8,6 +8,8 @@ const K = {
   onlineApps: "ms_online_appointments_v4",
   queue: "ms_queue_v4",
   pq: "ms_pq_v4",
+  queueArchive: "ms_queue_archive_v4",
+  queueHistory: "ms_queue_history_v4",
   results: "ms_results_v4",
   session: "ms_session_v4",
   tcMap: "ms_tc_map_v4",
@@ -23,34 +25,36 @@ const BANNER_PANORAMAS = [
   "img/file_data_af3f15_6.jpg"
 ];
 
+const CORP_BANNER_OVERLAY = "linear-gradient(to right, rgba(14, 40, 75, 0.64) 0%, rgba(18, 54, 96, 0.34) 55%, rgba(18, 54, 96, 0.14) 100%)";
+
 const CORPORATE_PAGES = {
   "hakkimizda": {
     title: "Hakkımızda",
     breadcrumb: "Hakkımızda",
     tag: "KURUMSAL",
     desc: "Medeniyet Sağlık kampüsü, klinik yapılanmamız ve hasta odaklı sağlık hizmet anlayışımız hakkında bilgi edinin.",
-    bg: BANNER_PANORAMAS[0]
+    bg: "img/hastane-bina.jpg"
   },
   "vizyon-misyon": {
     title: "Vizyon / Misyon",
     breadcrumb: "Vizyon / Misyon",
     tag: "KURUMSAL",
     desc: "Çağdaş tıp standartları, bilimsel hekimlik ve insan odaklı bakım anlayışımızı şekillendiren temel hedeflerimiz.",
-    bg: BANNER_PANORAMAS[1]
+    bg: "img/vizyon-misyon.png"
   },
   "kalite-politikamiz": {
     title: "Kalite Politikamız",
     breadcrumb: "Kalite Politikamız",
     tag: "KURUMSAL",
     desc: "Hasta güvenliği, etik değerler ve ulusal Sağlıkta Kalite Standartlarına tam uyum ilkelerimiz.",
-    bg: BANNER_PANORAMAS[2]
+    bg: "img/kalite-politikasi.jpg"
   },
   "kurum-bilgileri": {
     title: "Kurum Bilgileri",
     breadcrumb: "Kurum Bilgileri",
     tag: "KURUMSAL",
     desc: "Medeniyet Sağlık kampüs adresleri, kurumsal sicil numaraları ve resmi iletişim kanallarımız.",
-    bg: BANNER_PANORAMAS[3]
+    bg: "img/hastane-bina.jpg"
   }
 };
 
@@ -82,7 +86,7 @@ const escapeAttr = s => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&q
 const wasmOk = () => Boolean(typeof Module !== "undefined" && window.wasmReady && Module.ccall);
 const cc = (name, ret, args, vals) => Module.ccall(name, ret, args, vals);
 const trFromISO = iso => { const p = String(iso || "").split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(iso || ""); };
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const wasmJson = (name, ...vals) => { try { return JSON.parse(Module.UTF8ToString(cc(name, "number", Array(vals.length).fill("number"), vals)) || "[]"); } catch { return []; } };
 const wasmCallJson = (name, types, vals) => { try { return JSON.parse(Module.UTF8ToString(cc(name, "number", types, vals)) || "{}"); } catch { return {}; } };
 const wasmStr = (name, ...vals) => wasmOk() ? Module.ccall(name, "string", Array(vals.length).fill("number"), vals) : "";
@@ -93,9 +97,9 @@ const isDoctor = () => session?.role === "doctor";
 const isUser = () => session?.role === "user";
 const isStaff = () => isAdmin() || isDoctor();
 
-function applyHeroBannerBg(el, imgUrl) {
+function applyHeroBannerBg(el, imgUrl, overlay = "linear-gradient(to right, rgba(14, 40, 75, 0.82), rgba(18, 54, 96, 0.45))") {
   if (!el || !imgUrl) return;
-  el.style.background = `linear-gradient(to right, rgba(14, 40, 75, 0.82), rgba(18, 54, 96, 0.45)), url('${imgUrl}') no-repeat center center`;
+  el.style.background = `${overlay}, url('${imgUrl}') no-repeat center center`;
   el.style.backgroundSize = "cover";
   el.style.backgroundPosition = "center center";
 }
@@ -318,7 +322,8 @@ async function initStores() {
     }
     msSaveJ(K.doctors, docs);
   }
-  ["onlineApps", "queue", "pq", "results"].forEach(k => { if (!Array.isArray(msLoadJ(K[k], null))) msSaveJ(K[k], []); });
+  ["onlineApps", "queue", "pq", "queueArchive", "results"].forEach(k => { if (!Array.isArray(msLoadJ(K[k], null))) msSaveJ(K[k], []); });
+  if (!msLoadJ(K.queueHistory, null)) msSaveJ(K.queueHistory, { undo: [], redo: [] });
 }
 
 function restoreHistoryIntoC() {
@@ -527,7 +532,7 @@ function renderCorporatePage(pageKey = activeCorporatePage) {
   if (msById("corpHeroTag")) msById("corpHeroTag").textContent = meta.tag || "KURUMSAL";
   if (msById("corpHeroDesc")) msById("corpHeroDesc").textContent = meta.desc || "";
 
-  applyHeroBannerBg(msById("corpHeroBanner"), meta.bg || BANNER_PANORAMAS[0]);
+  applyHeroBannerBg(msById("corpHeroBanner"), meta.bg || "img/hastane-bina.jpg", CORP_BANNER_OVERLAY);
 
   Object.keys(CORPORATE_PAGES).forEach(k => msById("corp-pane-" + k)?.classList.toggle("hidden", k !== key));
   document.querySelectorAll("[data-corp-side]").forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-corp-side") === key));
@@ -549,7 +554,8 @@ function renderClinicsDirectory(letter = activeClinicLetter) {
   const bar = msById("clinicsAlphaBar"), grid = msById("clinicsAlphaGrid"), badge = msById("clinicsCountBadge");
   if (!bar || !grid || !wasmOk()) return;
   const alphaList = JSON.parse(Module.ccall("wasm_get_clinic_alphabet_json", "string", [], []) || "[]");
-  bar.innerHTML = alphaList.map(it => `<button type="button" class="alpha-btn${activeClinicLetter === it.letter ? " active" : ""}${Number(it.count) === 0 ? " is-empty" : ""}" onclick="filterClinicsByLetter('${escapeAttr(it.letter)}')">${escapeAttr(it.letter)}</button>`).join("") + `<button type="button" class="alpha-all-btn${activeClinicLetter === "" ? " active" : ""}" onclick="filterClinicsByLetter('')">Tümünü Gör</button>`;
+  bar.innerHTML = alphaList.map(it => `<button type="button" class="alpha-btn${activeClinicLetter === it.letter ? " active" : ""}${Number(it.count) === 0 ? " is-empty" : ""}" data-letter="${escapeAttr(it.letter)}">${escapeAttr(it.letter)}</button>`).join("") + `<button type="button" class="alpha-all-btn${activeClinicLetter === "" ? " active" : ""}" data-letter="">Tümünü Gör</button>`;
+  bar.querySelectorAll("[data-letter]").forEach(el => el.addEventListener("click", () => filterClinicsByLetter(el.getAttribute("data-letter") || "")));
   const groups = JSON.parse(Module.ccall("wasm_get_clinics_grouped_json", "string", ["string"], [activeClinicLetter]) || "[]");
   const totalShown = groups.reduce((acc, g) => acc + (g.items?.length || 0), 0);
   if (badge) badge.textContent = activeClinicLetter ? `"${activeClinicLetter}" Harfi · ${totalShown} Birim` : `${totalShown} Tıbbi Birim`;
@@ -575,8 +581,8 @@ function renderClinicDetail(idx) {
   if (msById("clinicDetailDesc")) msById("clinicDetailDesc").textContent = target.desc || wasmStr("wasm_get_clinic_desc", activeClinicIdx);
   if (msById("clinicDetailSelect")) msById("clinicDetailSelect").value = String(activeClinicIdx);
   const items = wasmOk() ? wasmJson("wasm_get_clinic_faq", activeClinicIdx) : [];
-  if (msById("clinicTocList")) msById("clinicTocList").innerHTML = items.map((it, i) => `<a class="toc-item${i === 0 ? " active" : ""}" href="#${it.id}" onclick="setActiveToc(this)"><span class="toc-num">${it.num}</span><span>${it.q}</span></a>`).join("") + `<a class="toc-item" href="#sec-hekimler" onclick="setActiveToc(this)"><span class="toc-num">08</span><span>İlgili Bölüm Hekimleri</span></a>`;
-  if (msById("clinicFaqSections")) msById("clinicFaqSections").innerHTML = items.map(it => `<section class="faq-section" id="${it.id}"><h2>${it.q}</h2>${it.p.map(par => `<p>${par}</p>`).join("")}</section>`).join("");
+  if (msById("clinicTocList")) msById("clinicTocList").innerHTML = items.map((it, i) => `<a class="toc-item${i === 0 ? " active" : ""}" href="#${escapeAttr(it.id)}" onclick="setActiveToc(this)"><span class="toc-num">${escapeAttr(it.num)}</span><span>${escapeAttr(it.q)}</span></a>`).join("") + `<a class="toc-item" href="#sec-hekimler" onclick="setActiveToc(this)"><span class="toc-num">08</span><span>İlgili Bölüm Hekimleri</span></a>`;
+  if (msById("clinicFaqSections")) msById("clinicFaqSections").innerHTML = items.map(it => `<section class="faq-section" id="${escapeAttr(it.id)}"><h2>${escapeAttr(it.q)}</h2>${(it.p || []).map(par => `<p>${escapeAttr(par)}</p>`).join("")}</section>`).join("");
   const docs = wasmClinicDoctors(activeClinicIdx), grid = msById("clinicDoctorsGrid");
   if (grid) {
     grid.innerHTML = docs.map(d => `<div class="dept-doc-card"><div><div style="font-size:.76rem;font-weight:700;color:var(--cyan-deep);">${escapeAttr(target.name)}</div><div style="font-size:1rem;font-weight:800;color:var(--navy);">${escapeAttr(d.name)}</div><div style="color:var(--muted);font-size:.82rem;">${escapeAttr(d.seniority)} Yıl Kıdem</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-light btn-sm" onclick="openDoctorDetail(${Number(d.docId)})">Profil</button><button type="button" class="btn btn-cyan btn-sm patient-book-only" data-action="poly" data-doc="${escapeAttr(d.name)}">E-Randevu</button><button type="button" class="btn btn-indigo btn-sm patient-book-only" data-action="online" data-doc="${escapeAttr(d.name)}">E-Hekim</button></div></div>`).join("") || `<div style="color:var(--muted);">Bu birimde görevli hekim bulunmamaktadır.</div>`;
@@ -591,7 +597,8 @@ function renderDoctorsDirectory() {
   const grid = msById("doctorsDirectoryGrid"); if (!grid) return;
   const ci = msById("doctorsClinicFilter")?.value ?? "", q = norm(msById("doctorsNameFilter")?.value || "");
   const list = wasmAllDoctors().filter(d => (ci === "" || String(d.clinicIndex) === ci) && (!q || norm(d.name).includes(q) || norm(d.clinic).includes(q)));
-  grid.innerHTML = list.length ? list.map(d => `<div class="dept-doc-card"><div><div style="font-size:.76rem;font-weight:700;color:var(--cyan-deep);">${escapeAttr(d.clinic)}</div><div style="font-size:1rem;font-weight:800;color:var(--navy);">${escapeAttr(d.name)}</div><div style="color:var(--muted);font-size:.82rem;">${escapeAttr(d.seniority)} Yıl Kıdem</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-light btn-sm" onclick="openDoctorDetail(${Number(d.docId)})">Profil</button><button type="button" class="btn btn-cyan btn-sm patient-book-only" onclick="goClinicDoctor(${Number(d.clinicIndex) || 0}, '${escapeAttr(d.name)}')">Randevu Al</button></div></div>`).join("") : `<div style="color:var(--muted);">Eşleşen hekim bulunamadı.</div>`;
+  grid.innerHTML = list.length ? list.map(d => `<div class="dept-doc-card"><div><div style="font-size:.76rem;font-weight:700;color:var(--cyan-deep);">${escapeAttr(d.clinic)}</div><div style="font-size:1rem;font-weight:800;color:var(--navy);">${escapeAttr(d.name)}</div><div style="color:var(--muted);font-size:.82rem;">${escapeAttr(d.seniority)} Yıl Kıdem</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-light btn-sm" onclick="openDoctorDetail(${Number(d.docId)})">Profil</button><button type="button" class="btn btn-cyan btn-sm patient-book-only" data-book-clinic="${Number(d.clinicIndex) || 0}" data-book-doc="${escapeAttr(d.name)}">Randevu Al</button></div></div>`).join("") : `<div style="color:var(--muted);">Eşleşen hekim bulunamadı.</div>`;
+  grid.querySelectorAll("[data-book-doc]").forEach(el => el.addEventListener("click", () => goClinicDoctor(Number(el.getAttribute("data-book-clinic")) || 0, el.getAttribute("data-book-doc") || "")));
 }
 
 function openDoctorDetail(docId) {
@@ -845,7 +852,7 @@ function switchView(v) {
   if (v === "eSonuc") renderESonucView();
   if (v === "wizard") goToStep(currentStep || 1);
   if (v === "patientInfo") { renderPatientPanelHeader(); setPatientTab(pendingPatientTab === "patients" && !isAdmin() ? "appointments" : (pendingPatientTab || "appointments")); }
-  if (v === "queue") { refreshQueue(); refreshPriorityQueue(); }
+  if (v === "queue") { refreshQueue(); refreshPriorityQueue(); renderQueueArchive(); refreshQueueUndoButtons(); }
   if (v === "route") calculateRoute();
   if (v === "dsLab") refreshDsLab();
   if (v === "doctorPanel") { refreshDoctorPanelAll(); setDoctorTab(activeDoctorTab || "appointments"); }
@@ -1064,7 +1071,8 @@ function refreshApps() {
     ...(Array.isArray(poly) ? poly : []).map(a => ({ appId: a.appId, patientName: a.patientName, tc: a.tc || idTc(a.patientId), clinic: a.clinic, doctor: a.doctor, date: a.date, time: slotNumToHHMM(a.timeSlot), channel: a.channel || "poliklinik", status: a.status || "Onaylandı" })),
     ...(Array.isArray(online) ? online : []).map(a => ({ appId: a.appId, patientName: a.patientName, tc: a.tc || idTc(a.patientId), clinic: a.clinic, doctor: a.doctor, date: a.dateISO ? trFromISO(a.dateISO) : a.day, time: a.time, channel: "e-hekim", status: a.status || "Onaylandı" }))
   ];
-  b.innerHTML = rows.length ? rows.map(a => `<tr><td>${a.appId}</td><td>${escapeAttr(a.patientName)}</td><td>${escapeAttr(a.tc)}</td><td>${escapeAttr(a.clinic)}</td><td>${escapeAttr(a.doctor)}</td><td>${escapeAttr(a.date)}</td><td>${escapeAttr(a.time)}</td><td>${renderChannelBadge(a.channel)} ${renderStatusBadge(a.status)}</td><td>${a.status !== "İptal" ? `<button type="button" class="btn-danger" onclick="cancelUnifiedApp(${Number(a.appId)}, '${a.channel}')">İptal Et</button>` : "-"}</td></tr>`).join("") : `<tr><td colspan="9" style="color:var(--muted);">Randevu bilgisi bulunmamaktadır.</td></tr>`;
+  b.innerHTML = rows.length ? rows.map(a => `<tr><td>${a.appId}</td><td>${escapeAttr(a.patientName)}</td><td>${escapeAttr(a.tc)}</td><td>${escapeAttr(a.clinic)}</td><td>${escapeAttr(a.doctor)}</td><td>${escapeAttr(a.date)}</td><td>${escapeAttr(a.time)}</td><td>${renderChannelBadge(a.channel)} ${renderStatusBadge(a.status)}</td><td>${a.status !== "İptal" ? `<button type="button" class="btn-danger" data-cancel-id="${Number(a.appId)}" data-cancel-channel="${escapeAttr(a.channel)}">İptal Et</button>` : "-"}</td></tr>`).join("") : `<tr><td colspan="9" style="color:var(--muted);">Randevu bilgisi bulunmamaktadır.</td></tr>`;
+  b.querySelectorAll("[data-cancel-id]").forEach(el => el.addEventListener("click", () => cancelUnifiedApp(Number(el.getAttribute("data-cancel-id")), el.getAttribute("data-cancel-channel") || "")));
 }
 
 function cancelUnifiedApp(id, channel) {
@@ -1196,7 +1204,8 @@ function refreshDocAssignedPatients() {
   if (!isDoctor() || !wasmOk()) return;
   const pats = wasmJson("wasm_get_assigned_patients"), b = msById("docAssignedPatientsBody");
   if (!b) return;
-  b.innerHTML = pats.length ? pats.map(p => `<tr><td><strong>${p.id}</strong></td><td><strong>${escapeAttr(p.name)}</strong></td><td>${p.age}</td><td>${escapeAttr(p.tc || "-")}</td><td>${escapeAttr(p.phone || "-")}</td><td>${escapeAttr(p.bloodType || "-")}</td><td><button type="button" class="btn btn-cyan btn-sm" onclick="inspectDoctorPatientHistory(${Number(p.id)}, '${escapeAttr(p.name)}')">Geçmişi Gör</button></td></tr>`).join("") : `<tr><td colspan="7" style="color:var(--muted);">Atanmış hasta bulunmamaktadır.</td></tr>`;
+  b.innerHTML = pats.length ? pats.map(p => `<tr><td><strong>${p.id}</strong></td><td><strong>${escapeAttr(p.name)}</strong></td><td>${p.age}</td><td>${escapeAttr(p.tc || "-")}</td><td>${escapeAttr(p.phone || "-")}</td><td>${escapeAttr(p.bloodType || "-")}</td><td><button type="button" class="btn btn-cyan btn-sm" data-hist-pid="${Number(p.id)}" data-hist-name="${escapeAttr(p.name)}">Geçmişi Gör</button></td></tr>`).join("") : `<tr><td colspan="7" style="color:var(--muted);">Atanmış hasta bulunmamaktadır.</td></tr>`;
+  b.querySelectorAll("[data-hist-pid]").forEach(el => el.addEventListener("click", () => inspectDoctorPatientHistory(Number(el.getAttribute("data-hist-pid")), el.getAttribute("data-hist-name") || "")));
 }
 
 function inspectDoctorPatientHistory(patientId, patientName) {
@@ -1615,6 +1624,183 @@ function refreshAdminAppointments() {
   b.innerHTML = rows.length ? rows.join("") : `<tr><td colspan="9" style="color:var(--muted);">Randevu bilgisi bulunmamaktadır.</td></tr>`;
 }
 
+/* ===================== Yönetici CSV / JSON Veri İçe-Dışa Aktarma ===================== */
+
+function syncAppSeqFromC() {
+  if (!wasmOk()) return;
+  const poly = wasmJson("wasm_get_appointments_sorted");
+  const online = wasmJson("wasm_get_online_appointments");
+  let maxId = parseInt(localStorage.getItem(K.appSeq) || "5100", 10) || 5100;
+  [...(Array.isArray(poly) ? poly : []), ...(Array.isArray(online) ? online : [])].forEach(a => {
+    const aid = Number(a?.appId) || 0;
+    if (aid > maxId) maxId = aid;
+  });
+  try { localStorage.setItem(K.appSeq, String(maxId)); } catch {}
+}
+
+function refreshAfterDataImport() {
+  syncAppSeqFromC();
+  persistClinicalSnapshotFromC();
+  refreshClinicSelectOptions();
+  updateHomeCounts();
+  renderClinicsDirectory(activeClinicLetter);
+  renderDoctorsDirectory();
+  if (isAdmin()) {
+    refreshAdminOverview();
+    refreshAdminPatients();
+    refreshAdminDoctors();
+    refreshAdminClinics();
+    refreshAdminAppointments();
+    populateAdminScheduleDoctorSelect();
+  }
+  refreshAllAppointmentViews();
+}
+
+function downloadUtf8Blob(content, mime, filename) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportAdminCsv() {
+  if (!isAdmin() || !wasmOk()) return showStatus("Bu işlem için yönetici yetkisi gereklidir.", true);
+  const csv = Module.ccall("wasm_export_csv", "string", [], []) || "";
+  if (!csv) return showStatus("Dışa aktarılacak CSV verisi bulunamadı.", true);
+  downloadUtf8Blob("\uFEFF" + csv, "text/csv;charset=utf-8;", `medeniyet-randevular-${todayISO()}.csv`);
+  showStatus("Randevu CSV dosyası UTF-8 olarak indirildi.");
+}
+
+function importAdminCsvFile(input) {
+  if (!isAdmin() || !wasmOk()) {
+    if (input) input.value = "";
+    return showStatus("Bu işlem için yönetici yetkisi gereklidir.", true);
+  }
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const text = String(reader.result || "").replace(/^\uFEFF/, "");
+      const res = wasmCallJson("wasm_import_csv", ["string"], [text]);
+      if (res?.error === "unauthorized") return showStatus("Bu işlem için yönetici yetkisi gereklidir.", true);
+      refreshAfterDataImport();
+      showStatus(`CSV içe aktarma tamamlandı: ${Number(res.added) || 0} randevu eklendi, ${Number(res.skipped) || 0} kayıt atlandı.`);
+    } catch {
+      showStatus("CSV dosyası okunurken bir hata oluştu.", true);
+    } finally {
+      if (input) input.value = "";
+    }
+  };
+  reader.onerror = () => {
+    if (input) input.value = "";
+    showStatus("CSV dosyası okunamadı.", true);
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+function exportAdminJson() {
+  if (!isAdmin() || !wasmOk()) return showStatus("Bu işlem için yönetici yetkisi gereklidir.", true);
+  const raw = Module.ccall("wasm_export_json", "string", [], []) || "";
+  if (!raw || !raw.startsWith("{")) return showStatus("JSON yedek verisi oluşturulamadı.", true);
+  downloadUtf8Blob(raw, "application/json;charset=utf-8;", `medeniyet-yedek-${todayISO()}.json`);
+  showStatus("JSON yedek dosyası UTF-8 olarak indirildi.");
+}
+
+function importAdminJsonFile(input) {
+  if (!isAdmin() || !wasmOk()) {
+    if (input) input.value = "";
+    return showStatus("Bu işlem için yönetici yetkisi gereklidir.", true);
+  }
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const raw = String(reader.result || "").replace(/^\uFEFF/, "");
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return showStatus("Geçersiz JSON yedek biçimi.", true);
+      }
+      const hasSection = ["clinics", "patients", "appointments", "onlineApps", "exams", "prescriptions", "labTests"].some(k => Array.isArray(data[k]));
+      if (!hasSection) return showStatus("JSON dosyasında yüklenebilir klinik veri bölümü bulunamadı.", true);
+
+      let cAdded = 0, pLoaded = 0, aAdded = 0, aSkipped = 0, oAdded = 0, oSkipped = 0, eLoaded = 0, rLoaded = 0, tLoaded = 0;
+
+      if (Array.isArray(data.clinics)) {
+        data.clinics.forEach(c => {
+          if (!c || !c.name) return;
+          const act = c.active === undefined ? 1 : (c.active ? 1 : 0);
+          if (cc("wasm_load_clinic", "number", ["number", "string", "string", "number"], [Number(c.id), String(c.name), String(c.desc || ""), act]) === 1) cAdded++;
+        });
+      }
+      if (Array.isArray(data.patients)) {
+        const tm = msLoadJ(K.tcMap, {});
+        data.patients.forEach(p => {
+          if (!p || !p.name) return;
+          const pid = cc("wasm_load_patient_full", "number", ["number", "string", "number", "string", "string", "string", "string", "string"], [Number(p.id) || 0, String(p.name), Number(p.age) || 30, String(p.tc || ""), String(p.phone || ""), String(p.email || ""), String(p.bloodType || ""), String(p.address || "")]);
+          if (pid > 0) {
+            pLoaded++;
+            if (p.tc) { cc("wasm_tc_register", "number", ["string", "number"], [String(p.tc), pid]); tm[String(p.tc)] = pid; }
+          }
+        });
+        msSaveJ(K.tcMap, tm);
+      }
+      if (Array.isArray(data.appointments)) {
+        data.appointments.forEach(a => {
+          if (!a) { aSkipped++; return; }
+          const cid = (a.clinicId !== null && a.clinicId !== undefined && Number(a.clinicId) >= 0) ? Number(a.clinicId) : -1;
+          const r = cc("wasm_load_appointment_full", "number", ["number", "number", "number", "number", "string", "string", "string", "number", "string", "string"], [Number(a.appId) || 0, Number(a.patientId) || 0, Number(a.doctorId) || 0, cid, String(a.clinic || ""), String(a.doctor || ""), String(a.date || ""), Number(a.timeSlot) || 0, String(a.status || "Onaylandı"), String(a.channel || "poliklinik")]);
+          if (r === 1) aAdded++; else aSkipped++;
+        });
+      }
+      if (Array.isArray(data.onlineApps)) {
+        data.onlineApps.forEach(a => {
+          if (!a) { oSkipped++; return; }
+          const cid = (a.clinicId !== null && a.clinicId !== undefined && Number(a.clinicId) >= 0) ? Number(a.clinicId) : -1;
+          const r = cc("wasm_load_online_appointment_full", "number", ["number", "number", "number", "number", "string", "string", "string", "string", "string", "string", "string", "string"], [Number(a.appId) || 0, Number(a.patientId) || 0, Number(a.doctorId) || 0, cid, String(a.clinic || ""), String(a.doctor || ""), String(a.dateISO || ""), String(a.day || ""), String(a.time || ""), String(a.patientName || ""), String(a.tc || ""), String(a.status || "Onaylandı")]);
+          if (r === 1) oAdded++; else oSkipped++;
+        });
+      }
+      if (Array.isArray(data.exams)) {
+        data.exams.forEach(e => {
+          if (!e) return;
+          if (cc("wasm_load_examination", "number", ["number", "number", "number", "number", "number", "string", "string", "string", "string"], [Number(e.examId) || 0, Number(e.patientId) || 0, Number(e.doctorId) || 0, Number(e.clinicId) || 0, Number(e.appointmentId) || 0, String(e.date || ""), String(e.complaint || ""), String(e.diagnosis || ""), String(e.notes || "")]) > 0) eLoaded++;
+        });
+      }
+      if (Array.isArray(data.prescriptions)) {
+        data.prescriptions.forEach(r => {
+          if (!r) return;
+          if (cc("wasm_load_prescription", "number", ["number", "number", "number", "number", "string", "string", "string", "string"], [Number(r.prescId) || 0, Number(r.examId) || 0, Number(r.patientId) || 0, Number(r.doctorId) || 0, String(r.date || ""), String(r.medications || ""), String(r.dosage || ""), String(r.notes || "")]) > 0) rLoaded++;
+        });
+      }
+      if (Array.isArray(data.labTests)) {
+        data.labTests.forEach(t => {
+          if (!t) return;
+          if (cc("wasm_load_lab_test", "number", ["number", "number", "number", "number", "string", "string", "string", "string", "string", "string", "string"], [Number(t.testId) || 0, Number(t.patientId) || 0, Number(t.doctorId) || 0, Number(t.clinicId) || 0, String(t.date || ""), String(t.category || ""), String(t.title || ""), String(t.resultValue || ""), String(t.referenceRange || ""), String(t.summary || ""), String(t.status || "Hazır")]) > 0) tLoaded++;
+        });
+      }
+
+      refreshAfterDataImport();
+      showStatus(`JSON yedek yüklendi: ${cAdded} birim, ${pLoaded} hasta, ${aAdded} randevu (${aSkipped} atlandı), ${oAdded} online (${oSkipped} atlandı), ${eLoaded} muayene, ${rLoaded} reçete, ${tLoaded} tahlil.`);
+    } catch {
+      showStatus("JSON dosyası ayrıştırılamadı. Lütfen geçerli bir UTF-8 JSON yedek dosyası seçin.", true);
+    } finally {
+      if (input) input.value = "";
+    }
+  };
+  reader.onerror = () => {
+    if (input) input.value = "";
+    showStatus("JSON dosyası okunamadı.", true);
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
 /* ===================== Çalışma Saatleri Editörleri ===================== */
 
 function loadScheduleInputsForDoctor(docName, morningId, afternoonId, prefix) {
@@ -1737,7 +1923,7 @@ function goClinicDoctor(idx, docName) {
 function buildDates() {
   if (wasmOk()) { const dts = wasmJson("wasm_get_dates", 0); if (Array.isArray(dts) && dts.length) { allowedDates = dts; selectedDateISO = dts[0].iso; renderDates(); return; } }
 }
-function renderDates() { const g = msById("dateCardsGrid"); if (g) g.innerHTML = allowedDates.map(d => `<div class="date-card${d.iso === selectedDateISO ? " selected" : ""}" onclick="selectedDateISO='${d.iso}';selectedSlot=null;renderDates();renderSlots();updateSummary();"><div style="font-weight:800;font-size:.82rem;">${d.day}</div><div style="font-size:.76rem;color:var(--muted);">${d.tr}</div></div>`).join(""); }
+function renderDates() { const g = msById("dateCardsGrid"); if (!g) return; g.innerHTML = allowedDates.map(d => `<div class="date-card${d.iso === selectedDateISO ? " selected" : ""}" data-iso="${escapeAttr(d.iso)}"><div style="font-weight:800;font-size:.82rem;">${escapeAttr(d.day)}</div><div style="font-size:.76rem;color:var(--muted);">${escapeAttr(d.tr)}</div></div>`).join(""); g.querySelectorAll(".date-card[data-iso]").forEach(el => el.addEventListener("click", () => { selectedDateISO = el.getAttribute("data-iso"); selectedSlot = null; renderDates(); renderSlots(); updateSummary(); })); }
 function loadDoctors(pref = "") {
   const raw = msById("clinicSelect")?.value ?? "", box = msById("doctorCards"); selectedDoctor = ""; selectedSlot = null;
   if (raw === "") { if (box) box.innerHTML = `<div style="color:var(--muted);">Önce tıbbi birim seçiniz.</div>`; updateSummary(); return; }
@@ -1760,9 +1946,11 @@ function renderSlots() {
     if (!list.length) { el.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);font-size:.85rem;">Bu seans için müsait saat bulunmuyor.</div>`; return; }
     el.innerHTML = list.map(item => {
       const booked = Number(item.booked) === 1, sel = !booked && Number(selectedSlot) === Number(item.slot);
-      if (booked) return `<button type="button" class="slot-btn booked" onclick="openWaitlistModal('${escapeAttr(clinicName)}','${escapeAttr(selectedDoctor)}','${activeDay.iso}','${activeDay.tr}',${Number(item.slot)},'${escapeAttr(item.hhmm)}')"><strong>${escapeAttr(item.hhmm)}</strong><span>Dolu · Yedek</span></button>`;
-      return `<button type="button" class="slot-btn${sel ? " selected" : ""}" onclick="selectedSlot=${Number(item.slot)};renderSlots();updateSummary();"><strong>${escapeAttr(item.hhmm)}</strong><span>Müsait</span></button>`;
+      if (booked) return `<button type="button" class="slot-btn booked" data-wl-clinic="${escapeAttr(clinicName)}" data-wl-doc="${escapeAttr(selectedDoctor)}" data-wl-iso="${escapeAttr(activeDay.iso)}" data-wl-tr="${escapeAttr(activeDay.tr)}" data-wl-slot="${Number(item.slot)}" data-wl-hhmm="${escapeAttr(item.hhmm)}"><strong>${escapeAttr(item.hhmm)}</strong><span>Dolu · Yedek</span></button>`;
+      return `<button type="button" class="slot-btn${sel ? " selected" : ""}" data-slot="${Number(item.slot)}"><strong>${escapeAttr(item.hhmm)}</strong><span>Müsait</span></button>`;
     }).join("");
+    el.querySelectorAll(".slot-btn.booked").forEach(btn => btn.addEventListener("click", () => openWaitlistModal(btn.getAttribute("data-wl-clinic"), btn.getAttribute("data-wl-doc"), btn.getAttribute("data-wl-iso"), btn.getAttribute("data-wl-tr"), Number(btn.getAttribute("data-wl-slot")), btn.getAttribute("data-wl-hhmm"))));
+    el.querySelectorAll(".slot-btn:not(.booked)").forEach(btn => btn.addEventListener("click", () => { selectedSlot = Number(btn.getAttribute("data-slot")); renderSlots(); updateSummary(); }));
   };
   put("morningSlotGrid", sched.morning); put("afternoonSlotGrid", sched.afternoon);
 }
@@ -1866,10 +2054,12 @@ function renderOnlineWeeklyGrid() {
     const slots = [...sched.morning, ...sched.afternoon];
     return `<div class="day-col"><div class="day-title">${d.day}<br><small>${d.tr}</small></div>` + (slots.length ? slots.map(item => {
       const booked = Number(item.booked) === 1, sel = !booked && selectedOnlineSlot?.dateISO === d.iso && selectedOnlineSlot?.time === item.hhmm;
-      if (booked) return `<button type="button" class="slot-pill booked" onclick="openWaitlistModal('${escapeAttr(clinicName)}','${escapeAttr(docName)}','${d.iso}','${d.tr}',${Number(item.slot)},'${escapeAttr(item.hhmm)}')">${escapeAttr(item.hhmm)} · Dolu</button>`;
-      return `<button type="button" class="slot-pill${sel ? " selected" : ""}" onclick="selectOnlineSlot('${d.iso}','${d.day}','${d.tr}','${escapeAttr(item.hhmm)}')">${escapeAttr(item.hhmm)}</button>`;
+      if (booked) return `<button type="button" class="slot-pill booked" data-wl-clinic="${escapeAttr(clinicName)}" data-wl-doc="${escapeAttr(docName)}" data-wl-iso="${escapeAttr(d.iso)}" data-wl-tr="${escapeAttr(d.tr)}" data-wl-slot="${Number(item.slot)}" data-wl-hhmm="${escapeAttr(item.hhmm)}">${escapeAttr(item.hhmm)} · Dolu</button>`;
+      return `<button type="button" class="slot-pill${sel ? " selected" : ""}" data-os-iso="${escapeAttr(d.iso)}" data-os-day="${escapeAttr(d.day)}" data-os-tr="${escapeAttr(d.tr)}" data-os-hhmm="${escapeAttr(item.hhmm)}">${escapeAttr(item.hhmm)}</button>`;
     }).join("") : `<div class="day-leave-tag">Müsait Saat Yok</div>`) + `</div>`;
   }).join("");
+  grid.querySelectorAll(".slot-pill.booked").forEach(btn => btn.addEventListener("click", () => openWaitlistModal(btn.getAttribute("data-wl-clinic"), btn.getAttribute("data-wl-doc"), btn.getAttribute("data-wl-iso"), btn.getAttribute("data-wl-tr"), Number(btn.getAttribute("data-wl-slot")), btn.getAttribute("data-wl-hhmm"))));
+  grid.querySelectorAll(".slot-pill:not(.booked)").forEach(btn => btn.addEventListener("click", () => selectOnlineSlot(btn.getAttribute("data-os-iso"), btn.getAttribute("data-os-day"), btn.getAttribute("data-os-tr"), btn.getAttribute("data-os-hhmm"))));
 }
 function selectOnlineSlot(dateISO, day, tr, time) {
   selectedOnlineSlot = { dateISO, day, tr, time };
@@ -1937,12 +2127,176 @@ function delPatient(pid) {
   } else showStatus("İşlem gerçekleştirilemedi.", true);
 }
 
-function setQueueMode(mode) { queueMode = mode === "pq" ? "pq" : "fifo"; const isFifo = queueMode === "fifo"; msById("queuePaneFifo")?.classList.toggle("hidden", !isFifo); msById("queuePanePq")?.classList.toggle("hidden", isFifo); if (msById("qTabFifo")) msById("qTabFifo").className = isFifo ? "btn btn-cyan" : "btn btn-light"; if (msById("qTabPq")) msById("qTabPq").className = !isFifo ? "btn btn-cyan" : "btn btn-light"; if (isFifo) refreshQueue(); else refreshPriorityQueue(); }
-function enqueueWaiting() { const tc = msById("qTc")?.value.trim() || "", n = msById("qName")?.value.trim() || "", c = msById("qClinic")?.value.trim() || "Yedek"; if (tc.length !== 11 || !n) return showStatus("11 haneli TC ve ad soyad zorunludur.", true); cc("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [tcId(tc), n, c, 1]); wasmSyncQueue(); if (msById("qTc")) msById("qTc").value = ""; if (msById("qName")) msById("qName").value = ""; refreshQueue(); showStatus("Bekleme listesine eklendi."); }
+const loadQueueArchive = () => { const a = msLoadJ(K.queueArchive, []); return Array.isArray(a) ? a : []; };
+const saveQueueArchive = a => msSaveJ(K.queueArchive, Array.isArray(a) ? a : []);
+const loadQueueHistory = () => {
+  const h = msLoadJ(K.queueHistory, null);
+  return { undo: Array.isArray(h?.undo) ? h.undo : [], redo: Array.isArray(h?.redo) ? h.redo : [] };
+};
+const saveQueueHistory = h => msSaveJ(K.queueHistory, h);
+
+function refreshQueueUndoButtons() {
+  const h = loadQueueHistory();
+  const uCnt = h.undo.length, rCnt = h.redo.length;
+  document.querySelectorAll('[data-q-hist="undo"]').forEach(btn => {
+    btn.disabled = uCnt <= 0;
+    btn.textContent = uCnt > 0 ? `↶ Geri Al (${uCnt})` : "↶ Geri Al";
+  });
+  document.querySelectorAll('[data-q-hist="redo"]').forEach(btn => {
+    btn.disabled = rCnt <= 0;
+    btn.textContent = rCnt > 0 ? `↷ Yinele (${rCnt})` : "↷ Yinele";
+  });
+}
+
+function renderQueueArchive() {
+  const list = loadQueueArchive();
+  const fifoItems = list.filter(x => x.mode === "fifo");
+  const pqItems = list.filter(x => x.mode === "pq");
+  const fb = msById("queueArchiveBody");
+  if (fb) {
+    fb.innerHTML = fifoItems.length
+      ? fifoItems.map(x => `<tr><td>${escapeAttr(x.archivedAt || "-")}</td><td>${escapeAttr(x.tc || idTc(x.patientId))}</td><td>${escapeAttr(x.name)}</td><td>${escapeAttr(x.clinic)}</td></tr>`).join("")
+      : `<tr><td colspan="4" style="color:var(--muted);">Arşivlenen kayıt bulunmamaktadır.</td></tr>`;
+  }
+  const pb = msById("pqArchiveBody");
+  if (pb) {
+    pb.innerHTML = pqItems.length
+      ? pqItems.map(x => `<tr><td>${escapeAttr(x.archivedAt || "-")}</td><td>${priorityBadge(x.priority)}</td><td>${escapeAttr(x.tc || idTc(x.patientId))}</td><td>${escapeAttr(x.name)}</td><td>${escapeAttr(x.clinic)}</td></tr>`).join("")
+      : `<tr><td colspan="5" style="color:var(--muted);">Öncelikli sıradan düşürülen kayıt bulunmamaktadır.</td></tr>`;
+  }
+}
+
+function restoreFifoToFront(entry) {
+  if (!wasmOk() || !entry) return;
+  const rest = [];
+  let guard = 0;
+  while (guard++ < 300) {
+    const cur = wasmCallJson("wasm_dequeue_waiting", [], []);
+    if (!cur || cur.patientId === undefined) break;
+    rest.push(cur);
+  }
+  cc("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [Number(entry.patientId) || 0, String(entry.name || ""), String(entry.clinic || ""), Number(entry.priority) || 1]);
+  rest.forEach(x => cc("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [Number(x.patientId) || 0, String(x.name || ""), String(x.clinic || ""), Number(x.priority) || 1]));
+  wasmSyncQueue();
+}
+
+function restorePqToFront(entry) {
+  if (!wasmOk() || !entry) return;
+  const rest = [];
+  let guard = 0;
+  while (guard++ < 300) {
+    const cur = wasmCallJson("wasm_pq_dequeue", [], []);
+    if (!cur || cur.patientId === undefined) break;
+    rest.push(cur);
+  }
+  cc("wasm_pq_enqueue", "number", ["number", "string", "string", "number"], [Number(entry.patientId) || 0, String(entry.name || ""), String(entry.clinic || ""), Number(entry.priority) || 3]);
+  rest.forEach(x => cc("wasm_pq_enqueue", "number", ["number", "string", "string", "number"], [Number(x.patientId) || 0, String(x.name || ""), String(x.clinic || ""), Number(x.priority) || 3]));
+  wasmSyncPq();
+}
+
+function syncQueueViews() {
+  refreshQueue();
+  refreshPriorityQueue();
+  renderQueueArchive();
+  refreshQueueUndoButtons();
+  if (isAdmin()) refreshAdminOverview();
+}
+
+function setQueueMode(mode) { queueMode = mode === "pq" ? "pq" : "fifo"; const isFifo = queueMode === "fifo"; msById("queuePaneFifo")?.classList.toggle("hidden", !isFifo); msById("queuePanePq")?.classList.toggle("hidden", isFifo); if (msById("qTabFifo")) msById("qTabFifo").className = isFifo ? "btn btn-cyan" : "btn btn-light"; if (msById("qTabPq")) msById("qTabPq").className = !isFifo ? "btn btn-cyan" : "btn btn-light"; if (isFifo) refreshQueue(); else refreshPriorityQueue(); renderQueueArchive(); refreshQueueUndoButtons(); }
+function enqueueWaiting() { const tc = msById("qTc")?.value.trim() || "", n = msById("qName")?.value.trim() || "", c = msById("qClinic")?.value.trim() || "Yedek"; if (tc.length !== 11 || !n) return showStatus("11 haneli TC ve ad soyad zorunludur.", true); cc("wasm_enqueue_waiting", "number", ["number", "string", "string", "number"], [tcId(tc), n, c, 1]); wasmSyncQueue(); if (msById("qTc")) msById("qTc").value = ""; if (msById("qName")) msById("qName").value = ""; syncQueueViews(); showStatus("Bekleme listesine eklendi."); }
 function refreshQueue() { const b = msById("queueBody"); if (!b || !wasmOk()) return; const list = wasmJson("wasm_get_waiting_queue"); wasmSyncQueue(); b.innerHTML = list.length ? list.map((x, i) => `<tr><td>${i + 1}</td><td>${escapeAttr(idTc(x.patientId))}</td><td>${escapeAttr(x.name)}</td><td>${escapeAttr(x.clinic)}</td></tr>`).join("") : `<tr><td colspan="4" style="color:var(--muted);">Bekleme listesi boş.</td></tr>`; }
 const priorityBadge = p => { const n = Number(p) || 3; if (n <= 2) return `<span class="badge-red">${n} · Kritik</span>`; if (n === 3) return `<span class="badge-amber">3 · Acil</span>`; if (n === 4) return `<span class="badge-green">4 · Standart</span>`; return `<span class="badge-pill">5 · Kontrol</span>`; };
-function enqueuePriority() { const tc = msById("pqTc")?.value.trim() || "", n = msById("pqName")?.value.trim() || "", c = msById("pqClinic")?.value.trim() || "Triyaj", pr = parseInt(msById("pqPriority")?.value || "3", 10) || 3; if (tc.length !== 11 || !n) return showStatus("11 haneli TC ve ad soyad zorunludur.", true); cc("wasm_pq_enqueue", "number", ["number", "string", "string", "number"], [tcId(tc), n, c, pr]); wasmSyncPq(); if (msById("pqTc")) msById("pqTc").value = ""; if (msById("pqName")) msById("pqName").value = ""; refreshPriorityQueue(); showStatus("Öncelikli listeye eklendi."); }
+function enqueuePriority() { const tc = msById("pqTc")?.value.trim() || "", n = msById("pqName")?.value.trim() || "", c = msById("pqClinic")?.value.trim() || "Triyaj", pr = parseInt(msById("pqPriority")?.value || "3", 10) || 3; if (tc.length !== 11 || !n) return showStatus("11 haneli TC ve ad soyad zorunludur.", true); cc("wasm_pq_enqueue", "number", ["number", "string", "string", "number"], [tcId(tc), n, c, pr]); const hist = loadQueueHistory(); if (hist.redo.some(a => a.type === "DEQ_PQ")) { hist.redo = hist.redo.filter(a => a.type !== "DEQ_PQ"); saveQueueHistory(hist); } wasmSyncPq(); if (msById("pqTc")) msById("pqTc").value = ""; if (msById("pqName")) msById("pqName").value = ""; syncQueueViews(); showStatus("Öncelikli listeye eklendi."); }
 function refreshPriorityQueue() { const b = msById("pqBody"); if (!b || !wasmOk()) return; const list = wasmJson("wasm_pq_get"); wasmSyncPq(); b.innerHTML = list.length ? list.map((x, i) => `<tr><td>${i + 1}</td><td>${priorityBadge(x.priority)}</td><td>${escapeAttr(idTc(x.patientId))}</td><td>${escapeAttr(x.name)}</td><td>${escapeAttr(x.clinic)}</td></tr>`).join("") : `<tr><td colspan="5" style="color:var(--muted);">Öncelikli bekleme listesi boş.</td></tr>`; }
+
+function dequeueWaiting() {
+  if (!isStaff() || !wasmOk()) return showStatus("Bu işlem için yetkiniz bulunmuyor.", true);
+  const out = wasmCallJson("wasm_dequeue_waiting", [], []);
+  if (!out || out.patientId === undefined) return showStatus("Bekleme listesi zaten boş.", true);
+  const entry = {
+    archId: `${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    mode: "fifo",
+    patientId: Number(out.patientId) || 0,
+    tc: idTc(out.patientId),
+    name: out.name || "",
+    clinic: out.clinic || "",
+    priority: Number(out.priority) || 1,
+    archivedAt: new Date().toLocaleString("tr-TR")
+  };
+  const arch = loadQueueArchive(); arch.unshift(entry); saveQueueArchive(arch);
+  const hist = loadQueueHistory(); hist.undo.push({ type: "DEQ_FIFO", entry }); hist.redo = []; saveQueueHistory(hist);
+  wasmSyncQueue();
+  syncQueueViews();
+  showStatus(`${entry.name} yedek sıradan çıkarıldı ve arşive alındı.`);
+}
+
+function dequeuePriority() {
+  if (!isStaff() || !wasmOk()) return showStatus("Bu işlem için yetkiniz bulunmuyor.", true);
+  const out = wasmCallJson("wasm_pq_dequeue", [], []);
+  if (!out || out.patientId === undefined) return showStatus("Öncelikli bekleme listesi zaten boş.", true);
+  const entry = {
+    archId: `${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    mode: "pq",
+    patientId: Number(out.patientId) || 0,
+    tc: idTc(out.patientId),
+    name: out.name || "",
+    clinic: out.clinic || "",
+    priority: Number(out.priority) || 3,
+    archivedAt: new Date().toLocaleString("tr-TR")
+  };
+  const arch = loadQueueArchive(); arch.unshift(entry); saveQueueArchive(arch);
+  const hist = loadQueueHistory(); hist.undo.push({ type: "DEQ_PQ", entry }); hist.redo = []; saveQueueHistory(hist);
+  wasmSyncPq();
+  syncQueueViews();
+  showStatus(`${entry.name} öncelikli sıradan düşürüldü ve arşive alındı.`);
+}
+
+function undoQueueAction() {
+  if (!isStaff() || !wasmOk()) return;
+  const hist = loadQueueHistory();
+  if (!hist.undo.length) return showStatus("Geri alınacak sıra işlemi bulunmuyor.", true);
+  const act = hist.undo.pop();
+  if (act.type === "DEQ_FIFO") restoreFifoToFront(act.entry);
+  else if (act.type === "DEQ_PQ") restorePqToFront(act.entry);
+  else return;
+  const arch = loadQueueArchive().filter(x => x.archId !== act.entry.archId);
+  saveQueueArchive(arch);
+  hist.redo.push(act);
+  saveQueueHistory(hist);
+  syncQueueViews();
+  showStatus(`${act.entry.name} sıraya geri eklendi.`);
+}
+
+function redoQueueAction() {
+  if (!isStaff() || !wasmOk()) return;
+  const hist = loadQueueHistory();
+  if (!hist.redo.length) return showStatus("Yinelenecek sıra işlemi bulunmuyor.", true);
+  const act = hist.redo.pop();
+  let out = null;
+  if (act.type === "DEQ_FIFO") {
+    out = wasmCallJson("wasm_dequeue_waiting", [], []);
+    if (!out || out.patientId === undefined) return saveQueueHistory(hist);
+    wasmSyncQueue();
+  } else if (act.type === "DEQ_PQ") {
+    out = wasmCallJson("wasm_pq_dequeue", [], []);
+    if (!out || out.patientId === undefined) return saveQueueHistory(hist);
+    wasmSyncPq();
+  } else return;
+  const entry = {
+    ...act.entry,
+    patientId: Number(out.patientId) || act.entry.patientId,
+    tc: idTc(out.patientId),
+    name: out.name || act.entry.name,
+    clinic: out.clinic || act.entry.clinic,
+    priority: Number(out.priority) || act.entry.priority,
+    archivedAt: new Date().toLocaleString("tr-TR")
+  };
+  const arch = loadQueueArchive(); arch.unshift(entry); saveQueueArchive(arch);
+  hist.undo.push({ type: act.type, entry });
+  saveQueueHistory(hist);
+  syncQueueViews();
+  showStatus(`${entry.name} yeniden sıradan çıkarıldı ve arşive alındı.`);
+}
 
 function renderESonucView() {
   const editor = msById("resultEditorCard"), sel = msById("resClinicSelect"), roleInfo = msById("eSonucRoleInfo"), authHint = msById("resultAuthHint"), sub = msById("eSonucSub");
@@ -2111,8 +2465,12 @@ function populateAll() {
   updateHomeCounts();
   if (msById("resDate")) msById("resDate").value = todayISO();
   if (msById("onlineDoctorSelect")) msById("onlineDoctorSelect").innerHTML = `<option value="">Önce birim seçiniz...</option>`;
-  const cl = clinicsList(), feat = wasmOk() ? wasmJson("wasm_get_featured_clinics") : [];
-  if (msById("featuredClinics")) msById("featuredClinics").innerHTML = feat.map(x => `<div class="img-card" onclick="openClinicDetail(${Number(x.idx) || 0})"><img class="card-bg" src="${escapeAttr(x.img)}" onerror="this.remove()" alt=""/><span>${escapeAttr(cl[Number(x.idx) || 0] || "")}</span></div>`).join("");
+  const cl = clinicsList(), feat = wasmOk() ? wasmJson("wasm_get_featured_clinics") : (typeof MS_FEATURED_CLINICS !== "undefined" ? MS_FEATURED_CLINICS : []);
+  if (msById("featuredClinics")) msById("featuredClinics").innerHTML = feat.map(x => {
+    const idx = Number(x.idx) || 0;
+    const imgSrc = (typeof MS_CLINIC_IMAGES !== "undefined" && MS_CLINIC_IMAGES[idx]) ? MS_CLINIC_IMAGES[idx] : x.img;
+    return `<div class="img-card" onclick="openClinicDetail(${idx})"><img class="card-bg" src="${escapeAttr(imgSrc)}" onerror="this.remove()" alt=""/><span>${escapeAttr(cl[idx] || "")}</span></div>`;
+  }).join("");
   const nOpts = LOCS.map(n => `<option value="${n.id}">${escapeAttr(n.name)} · ${escapeAttr(n.block)}/${escapeAttr(n.floor)}</option>`).join("");
   if (msById("srcNode") && msById("dstNode")) { msById("srcNode").innerHTML = nOpts; msById("dstNode").innerHTML = nOpts; msById("dstNode").value = "6"; }
   if (msById("blockDirectoryBody")) msById("blockDirectoryBody").innerHTML = LOCS.map(n => `<tr><td><strong>${escapeAttr(n.name)}</strong></td><td>${escapeAttr(n.block)}</td><td>${escapeAttr(n.floor)}</td><td>${escapeAttr(n.note)}</td></tr>`).join("");

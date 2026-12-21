@@ -2562,45 +2562,154 @@ const char* wasm_shortest_path_bfs(int src, int dst) {
 
 /* ===================== CSV & JSON I/O + Klinik Durum Yedegi ===================== */
 
+static int csvAppField(char *dst, int cap, int off, const char *src) {
+    if (!src) src = "";
+    int needQuote = 0;
+    for (size_t i = 0; src[i] != '\0'; i++) {
+        if (src[i] == ',' || src[i] == '"' || src[i] == '\n' || src[i] == '\r') { needQuote = 1; break; }
+    }
+    if (!needQuote) return japp(dst, cap, off, src);
+    if (off < cap - 1) dst[off++] = '"';
+    for (size_t i = 0; src[i] != '\0' && off + 2 < cap; i++) {
+        if (src[i] == '"') { dst[off++] = '"'; dst[off++] = '"'; }
+        else dst[off++] = src[i];
+    }
+    if (off < cap - 1) dst[off++] = '"';
+    dst[off] = '\0';
+    return off;
+}
+
 EMSCRIPTEN_KEEPALIVE
 const char* wasm_export_csv() {
     int off = 0;
+    jsonBuffer[0] = '\0';
     off = japp(jsonBuffer, JSON_BUF_CAP, off, "appId,patientId,patientName,clinic,doctor,date,timeSlot,status\n");
-    for (int i = 0; i < appCount; i++) {
+    for (int i = 0; i < appCount && off < JSON_BUF_CAP - 1; i++) {
         Patient *p = searchAVL(patientRoot, appointments[i].patientId);
-        char row[320];
-        snprintf(row, sizeof row, "%d,%d,%s,%s,%s,%s,%d,%s\n", appointments[i].appId, appointments[i].patientId, p ? p->name : "Bilinmeyen", appointments[i].clinic, appointments[i].doctor, appointments[i].date, appointments[i].timeSlot, appointments[i].status);
-        off = japp(jsonBuffer, JSON_BUF_CAP, off, row);
+        off = jappInt(jsonBuffer, JSON_BUF_CAP, off, appointments[i].appId);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        off = jappInt(jsonBuffer, JSON_BUF_CAP, off, appointments[i].patientId);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        off = csvAppField(jsonBuffer, JSON_BUF_CAP, off, p ? p->name : "Bilinmeyen");
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        off = csvAppField(jsonBuffer, JSON_BUF_CAP, off, appointments[i].clinic);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        off = csvAppField(jsonBuffer, JSON_BUF_CAP, off, appointments[i].doctor);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        off = csvAppField(jsonBuffer, JSON_BUF_CAP, off, appointments[i].date);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        off = jappInt(jsonBuffer, JSON_BUF_CAP, off, appointments[i].timeSlot);
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, ",");
+        off = csvAppField(jsonBuffer, JSON_BUF_CAP, off, appointments[i].status[0] ? appointments[i].status : "Onaylandı");
+        off = japp(jsonBuffer, JSON_BUF_CAP, off, "\n");
     }
     return jsonBuffer;
 }
 
-static void trimSpaces(char *s) {
+static void trimCsvSpaces(char *s) {
     if (!s) return;
     int l = (int)strlen(s);
-    while (l > 0 && (s[l-1]=='\r'||s[l-1]=='\n'||s[l-1]==' '||s[l-1]=='\t'||s[l-1]=='"')) s[--l] = '\0';
-    int st = 0; while (s[st]==' '||s[st]=='\t'||s[st]=='"') st++;
+    while (l > 0 && (s[l - 1] == '\r' || s[l - 1] == '\n' || s[l - 1] == ' ' || s[l - 1] == '\t')) s[--l] = '\0';
+    int st = 0;
+    while (s[st] == ' ' || s[st] == '\t') st++;
     if (st > 0) memmove(s, s + st, (size_t)(l - st + 1));
+}
+
+static int parseCsvColumns(char *line, char *cols[], int maxCols) {
+    int cc = 0;
+    char *r = line;
+    char *w = line;
+    while (cc < maxCols) {
+        while (*r == ' ' || *r == '\t') r++;
+        cols[cc++] = w;
+        if (*r == '"') {
+            r++;
+            while (*r) {
+                if (*r == '"') {
+                    if (r[1] == '"') { *w++ = '"'; r += 2; }
+                    else { r++; break; }
+                } else {
+                    *w++ = *r++;
+                }
+            }
+            while (*r && *r != ',') r++;
+        } else {
+            while (*r && *r != ',') *w++ = *r++;
+        }
+        int hasMore = (*r == ',');
+        if (hasMore) r++;
+        *w++ = '\0';
+        if (!hasMore) break;
+    }
+    return cc;
 }
 
 EMSCRIPTEN_KEEPALIVE
 const char* wasm_import_csv(const char *csvText) {
+    if (isSessionValid() && !isRoleAdmin()) return "{\"added\":0,\"skipped\":0,\"error\":\"unauthorized\"}";
     int added = 0, skipped = 0;
     if (csvText && *csvText) {
-        const char *p = csvText; char line[512];
+        const char *p = csvText;
+        if ((unsigned char)p[0] == 0xEF && (unsigned char)p[1] == 0xBB && (unsigned char)p[2] == 0xBF) p += 3;
+        char line[1024];
         while (*p) {
-            int li = 0; while (*p && *p != '\n' && li < 510) line[li++] = *p++; line[li] = '\0'; if (*p == '\n') p++;
-            trimSpaces(line); if (!line[0] || !strncmp(line, "appId", 5)) continue;
-            char *cols[8]; int cc = 0; char *cur = line;
-            while (cc < 7) { cols[cc++] = cur; char *c = strchr(cur, ','); if (!c) break; *c = '\0'; cur = c + 1; }
-            for (int k = 0; k < cc; k++) trimSpaces(cols[k]);
-            int aid = 0, pid = 0, ts = 0; const char *pn = NULL, *cl = NULL, *dc = NULL, *dt = NULL;
-            if (cc >= 7) { aid=atoi(cols[0]); pid=atoi(cols[1]); pn=cols[2]; cl=cols[3]; dc=cols[4]; dt=cols[5]; ts=atoi(cols[6]); }
-            else if (cc == 6) { aid=atoi(cols[0]); pid=atoi(cols[1]); cl=cols[2]; dc=cols[3]; dt=cols[4]; ts=atoi(cols[5]); }
-            else { skipped++; continue; }
-            if (aid<=0 || pid<=0 || !*cl || !*dc || !*dt || ts<=0) { skipped++; continue; }
-            if (!searchAVL(patientRoot, pid)) { char fb[64]; if (pn && *pn) safeCopy(fb, sizeof fb, pn); else snprintf(fb, sizeof fb, "Hasta %d", pid); wasm_add_patient(pid, fb, 30); }
-            if (addAppointmentCore(aid, pid, 0, -1, cl, dc, dt, ts, "Onaylandı", "poliklinik", 0) > 0) added++; else skipped++;
+            int li = 0, tooLong = 0;
+            while (*p && *p != '\n' && *p != '\r') {
+                if (li < (int)sizeof(line) - 1) line[li++] = *p;
+                else tooLong = 1;
+                p++;
+            }
+            line[li] = '\0';
+            if (*p == '\r') p++;
+            if (*p == '\n') p++;
+            if (tooLong) { skipped++; continue; }
+
+            trimCsvSpaces(line);
+            if (!line[0] || strncmp(line, "appId", 5) == 0 || strncmp(line, "\"appId\"", 7) == 0) continue;
+
+            char *cols[8];
+            int cc = parseCsvColumns(line, cols, 8);
+            for (int k = 0; k < cc; k++) trimCsvSpaces(cols[k]);
+
+            int aid = 0, pid = 0, ts = 0;
+            const char *pn = NULL, *cl = NULL, *dc = NULL, *dt = NULL, *st = "Onaylandı";
+            if (cc >= 8) {
+                aid = atoi(cols[0]); pid = atoi(cols[1]); pn = cols[2];
+                cl = cols[3]; dc = cols[4]; dt = cols[5]; ts = atoi(cols[6]);
+                st = (cols[7][0] != '\0') ? cols[7] : "Onaylandı";
+            } else if (cc == 7) {
+                aid = atoi(cols[0]); pid = atoi(cols[1]); pn = cols[2];
+                cl = cols[3]; dc = cols[4]; dt = cols[5]; ts = atoi(cols[6]);
+                st = "Onaylandı";
+            } else if (cc == 6) {
+                aid = atoi(cols[0]); pid = atoi(cols[1]);
+                cl = cols[2]; dc = cols[3]; dt = cols[4]; ts = atoi(cols[5]);
+                st = "Onaylandı";
+            } else {
+                skipped++;
+                continue;
+            }
+
+            if (aid <= 0 || pid <= 0 || !*cl || !*dc || !*dt || ts <= 0 || ts > 2359 || (ts % 100) >= 60 || appCount >= MAX_RECORDS) {
+                skipped++;
+                continue;
+            }
+
+            char cleanClinic[80], cleanDoctor[64], cleanDate[16], cleanStatus[24];
+            safeCopy(cleanClinic, sizeof cleanClinic, cl);
+            safeCopy(cleanDoctor, sizeof cleanDoctor, dc);
+            safeCopy(cleanDate, sizeof cleanDate, dt);
+            safeCopy(cleanStatus, sizeof cleanStatus, (st && st[0]) ? st : "Onaylandı");
+            if (!cleanStatus[0]) safeCopy(cleanStatus, sizeof cleanStatus, "Onaylandı");
+
+            if (!searchAVL(patientRoot, pid)) {
+                char fb[64];
+                if (pn && *pn) safeCopy(fb, sizeof fb, pn);
+                else snprintf(fb, sizeof fb, "Hasta %d", pid);
+                wasm_add_patient(pid, fb, 30);
+            }
+            if (addAppointmentCore(aid, pid, 0, -1, cleanClinic, cleanDoctor, cleanDate, ts, cleanStatus, "poliklinik", 0) > 0) added++;
+            else skipped++;
         }
     }
     int off = 0;
@@ -2821,7 +2930,7 @@ EMSCRIPTEN_KEEPALIVE const char* wasm_get_clinic_faq(int idx) {
 }
 EMSCRIPTEN_KEEPALIVE const char* wasm_get_featured_clinics() {
     static const int idxs[8] = {0,6,13,15,17,18,4,11};
-    static const char *imgs[8] = {"img/images.jpeg","img/images (1).jpeg","img/images (2).jpeg","img/images.webp","img/images (3).jpeg","img/images (4).jpeg","img/cocuk-cerrahisi-5db5605d137bf.jpg","img/images (5).jpeg"};
+    static const char *imgs[8] = {"img/images.jpeg","img/images-1.jpeg","img/images-2.jpeg","img/images.webp","img/images-3.jpeg","img/images-4.jpeg","img/cocuk-cerrahisi-5db5605d137bf.jpg","img/images-5.jpeg"};
     static char fb[1200]; int off = 0; off = japp(fb, sizeof fb, off, "[");
     for (int i = 0; i < 8; i++) { char it[256]; snprintf(it, sizeof it, "%s{\"idx\":%d,\"img\":\"%s\"}", i?",":"", idxs[i], imgs[i]); off = japp(fb, sizeof fb, off, it); }
     return japp(fb, sizeof fb, off, "]"), fb;
